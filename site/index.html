@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overwhelmingly positive</title>
-<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag, price and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game that plays its first trailer. Games whose developers disclose AI-generated content get a badge and an AI content tag, and can be hidden or shown alone.">
+<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag, price and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game that plays its first trailer. Games whose developers disclose AI-generated content get a badge and an AI content tag, and can be hidden or shown alone. A heart on each game adds it to a wishlist saved in the browser.">
 <meta name="description" content="Every Steam game rated Overwhelmingly Positive, with filters by genre, tag, price and features.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,6 +67,9 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .pic .nm{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;color:var(--mute)}
 .score{position:absolute;left:10px;bottom:10px;background:rgba(6,14,22,.88);color:var(--blue);font:800 17px/1 Archivo,sans-serif;font-stretch:112%;padding:7px 9px;border-radius:6px}
 .aib{position:absolute;left:10px;top:10px;background:#f4f7fa;color:#0b1118;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
+.wish{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(6,14,22,.82);color:#c9d6e2;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.wish:hover{color:#fff}
+.wish[aria-pressed=true]{color:var(--hot)}
 .sale{position:absolute;right:8px;top:8px;background:var(--hot);color:#fff;font-weight:600;font-size:13px;padding:3px 7px;border-radius:5px}
 .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
 .body h3{margin:0;font-size:18px;line-height:1.3;font-weight:600}
@@ -102,6 +105,8 @@ dialog::backdrop{background:rgba(3,8,13,.75)}
 .links{display:flex;flex-wrap:wrap;gap:10px}
 .go.alt{background:transparent;color:var(--ink);border:1px solid var(--blue)}
 .go.alt:hover{background:var(--blue2)}
+button.go{cursor:pointer;font-weight:600}
+.go.wishbtn[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 .go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#06131d;font-weight:600;text-decoration:none}
 
 .vid{padding:0 clamp(16px,4vw,28px) 28px}
@@ -199,6 +204,7 @@ footer p{max-width:70ch;margin:0 0 10px}
     <h2>About this list</h2>
     <p>Steam gives a game the label <b>Overwhelmingly Positive</b> when at least 95% of its user reviews are positive and it has 500 or more reviews. This catalogue holds every game that carried that label for all-language reviews when the data was collected.</p>
     <p>Sources: the Steam store search and store API (review scores, tags, prices, Steam Deck status) and SteamSpy (owner and playtime estimates). Prices are in US dollars. Owner and playtime figures are estimates. <span id="aiNote">An <b>AI</b> badge means the developer filled in Steam's AI Generated Content Disclosure on the store page; games without it have declared nothing, which is not proof that no AI was used.</span> <span id="built"></span></p>
+    <p>Your wishlist is saved in this browser only. Search and filters reset when you close the tab.</p>
     <p>Not affiliated with Valve. Game names and images belong to their owners and link to the Steam store.</p>
   </div>
 </footer>
@@ -226,7 +232,14 @@ const counts = {};
 for (const g of G) for (const t of new Set([...g.t, ...g.g])) counts[t] = (counts[t] || 0) + 1;
 // All tags, most popular first.
 const TAGS = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || abc(a, b));
+// Wishlist: kept permanently in this browser (localStorage), unlike search and filters.
+const WISH_KEY = 'op-wishlist';
+let wish = new Set();
+const loadWish = () => { try { wish = new Set(JSON.parse(localStorage.getItem(WISH_KEY) || '[]').filter(Number.isInteger)); } catch (e) {} };
+const saveWish = () => { try { localStorage.setItem(WISH_KEY, JSON.stringify([...wish])); } catch (e) {} };
+loadWish();
 const FEATS = [
+  ['wish','My wishlist', g => wish.has(g.id)],
   ['free','Free to play', g => g.$ === 0],
   ['sale','On sale', g => g.o > 0],
   ['coop','Co-op', g => g.co],
@@ -285,13 +298,35 @@ function filter() {
 
 function card(g) {
   const tags = g.t.filter(t => t !== 'Singleplayer' && t !== 'Indie').slice(0, 3);
-  return `<button class="card" type="button" data-id="${g.id}">
+  return `<div class="card" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.n)}">
     <div class="pic"><span class="nm">${esc(g.n)}</span><img loading="lazy" alt="${esc(g.n)}" src="${esc(g.img)}" data-id="${g.id}">
-      <span class="score" title="${fmt(g.r)} reviews">${g.p}%</span>${g.ai ? '<span class="aib" title="The developer discloses AI-generated content">AI</span>' : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}</div>
+      <span class="score" title="${fmt(g.r)} reviews">${g.p}%</span>${g.ai ? '<span class="aib" title="The developer discloses AI-generated content">AI</span>' : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}${wishBtn(g, 'wish')}</div>
     <div class="body"><h3>${esc(g.n)}</h3>
       <div class="meta"><span>${fmt(g.r)} reviews</span><span>${esc(year(g))}</span>${g.sd === 'Verified' ? '<span class="deck">Deck ✓</span>' : ''}<span class="pr">${esc(money(g))}</span></div>
       <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>
-  </button>`;
+  </div>`;
+}
+
+function wishBtn(g, cls) {
+  const on = wish.has(g.id);
+  const label = cls === 'wish' ? '♥' : on ? '♥ On your wishlist' : '♡ Add to wishlist';
+  return `<button class="${cls}" type="button" data-wish="${g.id}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} wishlist: ${esc(g.n)}" title="${on ? 'Remove from wishlist' : 'Add to wishlist'}">${label}</button>`;
+}
+
+function toggleWish(id) {
+  if (wish.has(id)) wish.delete(id); else wish.add(id);
+  saveWish();
+  syncWish();
+}
+
+function syncWish() {
+  // Update every heart for the changed games without rebuilding the grid.
+  for (const b of document.querySelectorAll('[data-wish]')) {
+    const g = G.find(x => x.id === +b.dataset.wish);
+    if (g) b.outerHTML = wishBtn(g, b.classList.contains('wish') ? 'wish' : 'go alt wishbtn');
+  }
+  chips();
+  if (st.feats.includes('wish')) render(true);
 }
 
 function render(reset) {
@@ -321,7 +356,7 @@ function chips() {
     : next ? `Show more tags (${next}+ games)` : `Show all ${fmt(TAGS.filter(shown).length)} tags`;
   $('#allTags').setAttribute('aria-expanded', step > 0);
   $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.map(f =>
-    `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${esc(f[1])}</button>`).join('');
+    `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${f[0] === 'wish' ? '♥ ' : ''}${esc(f[1])}${f[0] === 'wish' ? `<span class="n">${wish.size}</span>` : ''}</button>`).join('');
 }
 
 function toggleTag(t) {
@@ -355,6 +390,7 @@ function open(id) {
     <div class="links">
       <a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
       <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>
+      ${wishBtn(g, 'go alt wishbtn')}
     </div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
@@ -446,12 +482,20 @@ $('#tagIn').addEventListener('change', e => {
   e.target.value = '';
 });
 document.addEventListener('click', e => {
+  const w = e.target.closest('[data-wish]');
+  if (w) { toggleWish(+w.dataset.wish); return; }
   const c = e.target.closest('[data-tag],[data-feat],.card');
   if (!c) return;
   if (c.dataset.feat) { const f = c.dataset.feat; st.feats = st.feats.includes(f) ? st.feats.filter(x => x !== f) : [...st.feats, f]; chips(); render(true); }
   else if (c.dataset.tag) { const inDlg = c.closest('dialog'); toggleTag(c.dataset.tag); if (inDlg) closeDlg(); }
   else open(+c.dataset.id);
 });
+$('#grid').addEventListener('keydown', e => {
+  const c = e.target.closest('.card');
+  if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(+c.dataset.id); }
+});
+// Keep the wishlist in step when it changes in another tab.
+window.addEventListener('storage', e => { if (e.key === WISH_KEY) { loadWish(); syncWish(); } });
 $('#grid').addEventListener('error', e => {
   const img = e.target;
   if (img.tagName !== 'IMG') return;
