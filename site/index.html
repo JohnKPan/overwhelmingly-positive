@@ -39,6 +39,17 @@ h1{font:800 clamp(34px,6vw,56px)/1.02 Archivo,Inter,sans-serif;font-stretch:112%
 select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .btn:hover,select:hover{border-color:var(--blue)}
 .btn.main{background:var(--blue);color:#06131d;border-color:var(--blue);font-weight:600}
+.btn.wl{border-color:var(--hot);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.wl .h{color:var(--hot);font-size:18px}
+.btn.wl .n{background:var(--hot);color:#fff;border-radius:10px;min-width:22px;padding:1px 7px;font-size:13px;line-height:18px;text-align:center}
+.btn.wl[aria-pressed=true]{background:var(--hot);color:#fff}
+.btn.wl[aria-pressed=true] .h{color:#fff}
+.btn.wl[aria-pressed=true] .n{background:#fff;color:var(--hot)}
+.bump{animation:bump .45s ease}
+@keyframes bump{40%{transform:scale(1.35)}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:20;background:#f4f7fa;color:#0b1118;border-radius:10px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);width:max-content;max-width:calc(100% - 24px);font-size:15px}
+#toast button{border:0;background:none;color:#1f6f9f;font-weight:700;cursor:pointer;min-height:36px;padding:0 6px;font-size:15px;white-space:nowrap}
+.empty b{color:var(--ink);font-size:18px}
 .tog{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px;color:var(--mute);font-size:14px;cursor:pointer}
 .tog input{width:18px;height:18px;accent-color:var(--blue)}
 
@@ -67,8 +78,8 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .pic .nm{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;color:var(--mute)}
 .score{position:absolute;left:10px;bottom:10px;background:rgba(6,14,22,.88);color:var(--blue);font:800 17px/1 Archivo,sans-serif;font-stretch:112%;padding:7px 9px;border-radius:6px}
 .aib{position:absolute;left:10px;top:10px;background:#f4f7fa;color:#0b1118;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
-.wish{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(6,14,22,.82);color:#c9d6e2;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
-.wish:hover{color:#fff}
+.wish{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(6,14,22,.82);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.wish:hover{color:var(--hot);background:rgba(6,14,22,.95)}
 .wish[aria-pressed=true]{color:var(--hot)}
 .sale{position:absolute;right:8px;top:8px;background:var(--hot);color:#fff;font-weight:600;font-size:13px;padding:3px 7px;border-radius:5px}
 .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
@@ -116,7 +127,7 @@ button.go{cursor:pointer;font-weight:600}
 footer{background:var(--band);border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:36px 48px}
 footer h2{color:var(--ink);font-size:17px;margin:0 0 8px}
 footer p{max-width:70ch;margin:0 0 10px}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
 @media (max-width:900px){#grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}}
 @media (max-width:700px){
   #bar{position:static;backdrop-filter:none}
@@ -141,7 +152,7 @@ footer p{max-width:70ch;margin:0 0 10px}
   <div id="mosaic" aria-hidden="true"></div>
   <div class="wrap hero">
     <h1>Overwhelmingly positive</h1>
-    <p class="lede">Every Steam game that players rate <b>Overwhelmingly Positive</b>: at least 95% positive across 500 or more reviews.</p>
+    <p class="lede">Every Steam game that players rate <b>Overwhelmingly Positive</b>: at least 95% positive across 500 or more reviews. Tap <span style="color:var(--hot)">♡</span> on any game to save it to your wishlist.</p>
     <div class="figs" id="figs"></div>
   </div>
 </header>
@@ -169,6 +180,7 @@ footer p{max-width:70ch;margin:0 0 10px}
         <option value="20">Under $20</option>
       </select>
       <button class="btn main" id="shuffle" type="button">Shuffle</button>
+      <button class="btn wl" id="wishBtn" type="button" data-feat="wish" aria-pressed="false" title="Show only your wishlist"><span class="h" aria-hidden="true">♥</span>Wishlist<span class="n" id="wishN">0</span></button>
       <label class="tog"><input type="checkbox" id="adult" checked> Hide adult content</label>
       <label class="tog" id="noaiBox"><input type="checkbox" id="noai"> Hide AI content</label>
     </div>
@@ -188,6 +200,8 @@ footer p{max-width:70ch;margin:0 0 10px}
   <div id="grid"></div>
   <button class="btn" id="more" type="button" hidden>Show more</button>
 </main>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <dialog id="dlg" aria-labelledby="dTitle">
   <div class="dhead"><img id="dImg" alt=""><button id="close" type="button" aria-label="Close">×</button></div>
@@ -309,14 +323,31 @@ function card(g) {
 
 function wishBtn(g, cls) {
   const on = wish.has(g.id);
-  const label = cls === 'wish' ? '♥' : on ? '♥ On your wishlist' : '♡ Add to wishlist';
+  const label = cls === 'wish' ? (on ? '♥' : '♡') : on ? '♥ On your wishlist' : '♡ Add to wishlist';
   return `<button class="${cls}" type="button" data-wish="${g.id}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} wishlist: ${esc(g.n)}" title="${on ? 'Remove from wishlist' : 'Add to wishlist'}">${label}</button>`;
 }
 
+let toastTimer;
+function toast(html) {
+  const t = $('#toast');
+  // Inside the open popup the toast must live in the dialog, or the dialog's backdrop covers it.
+  ($('#dlg').open ? $('#dlg') : document.body).append(t);
+  t.innerHTML = html; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 4500);
+}
+
 function toggleWish(id) {
-  if (wish.has(id)) wish.delete(id); else wish.add(id);
+  const g = G.find(x => x.id === id);
+  const adding = !wish.has(id);
+  if (adding) wish.add(id); else wish.delete(id);
   saveWish();
   syncWish();
+  const n = $('#wishN');
+  n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump');
+  toast(adding
+    ? `<span>♥ Added <b>${esc(g.n)}</b> to your wishlist</span>${st.feats.includes('wish') ? '' : '<button type="button" data-act="showwish">View wishlist</button>'}`
+    : `<span>Removed <b>${esc(g.n)}</b> from your wishlist</span><button type="button" data-undo="${id}">Undo</button>`);
 }
 
 function syncWish() {
@@ -335,7 +366,9 @@ function render(reset) {
   const next = list.slice(shown, shown + PAGE);
   grid.insertAdjacentHTML('beforeend', next.map(card).join(''));
   shown += next.length;
-  if (!list.length) grid.innerHTML = '<div class="empty">No games match these filters. Try removing one.</div>';
+  if (!list.length) grid.innerHTML = st.feats.includes('wish') && !wish.size
+    ? '<div class="empty"><b>Your wishlist is empty.</b><br>Tap the ♡ on any game to save it here. Your wishlist stays in this browser, even after you close it.</div>'
+    : '<div class="empty">No games match these filters. Try removing one.</div>';
   $('#more').hidden = shown >= list.length;
   $('#more').textContent = `Show more (${fmt(list.length - shown)} left)`;
   // Active tag and feature filters, each removable, so they're visible even when the tag row is collapsed.
@@ -355,8 +388,10 @@ function chips() {
   $('#allTags').textContent = next === undefined ? 'Show fewer tags'
     : next ? `Show more tags (${next}+ games)` : `Show all ${fmt(TAGS.filter(shown).length)} tags`;
   $('#allTags').setAttribute('aria-expanded', step > 0);
-  $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.map(f =>
-    `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${f[0] === 'wish' ? '♥ ' : ''}${esc(f[1])}${f[0] === 'wish' ? `<span class="n">${wish.size}</span>` : ''}</button>`).join('');
+  $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.filter(f => f[0] !== 'wish').map(f =>
+    `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${esc(f[1])}</button>`).join('');
+  $('#wishBtn').setAttribute('aria-pressed', st.feats.includes('wish'));
+  $('#wishN').textContent = wish.size;
 }
 
 function toggleTag(t) {
@@ -482,6 +517,15 @@ $('#tagIn').addEventListener('change', e => {
   e.target.value = '';
 });
 document.addEventListener('click', e => {
+  const u = e.target.closest('[data-undo]');
+  if (u) { toggleWish(+u.dataset.undo); return; }
+  if (e.target.closest('[data-act="showwish"]')) {
+    $('#toast').hidden = true;
+    closeDlg();
+    if (!st.feats.includes('wish')) { st.feats = [...st.feats, 'wish']; chips(); render(true); }
+    $('#count').scrollIntoView({block: 'center'});
+    return;
+  }
   const w = e.target.closest('[data-wish]');
   if (w) { toggleWish(+w.dataset.wish); return; }
   const c = e.target.closest('[data-tag],[data-feat],.card');
