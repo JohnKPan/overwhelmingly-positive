@@ -244,9 +244,11 @@ const hasTag = (g, t) => g.t.includes(t) || g.g.includes(t);
 for (const g of G) g._s = (g.n + ' ' + g.dev.join(' ') + ' ' + g.pub.join(' ') + ' ' + g.t.join(' ')).toLowerCase();
 
 let st = {q:'', sort:'score', price:'', adult:true, noai:false, tags:[], feats:[], seed:1};
-try { Object.assign(st, JSON.parse(localStorage.getItem('op-filters') || '{}')); } catch (e) {}
+// Settings last only as long as the tab: they survive a refresh, and reset when the tab is closed.
+try { localStorage.removeItem('op-filters'); } catch (e) {}  // drop settings saved by earlier versions
+try { Object.assign(st, JSON.parse(sessionStorage.getItem('op-filters') || '{}')); } catch (e) {}
 if (st.sort === 'name') st.sort = 'az';
-const save = () => { try { localStorage.setItem('op-filters', JSON.stringify(st)); } catch (e) {} };
+const save = () => { try { sessionStorage.setItem('op-filters', JSON.stringify(st)); } catch (e) {} };
 
 let list = [], shown = 0;
 
