@@ -11,7 +11,9 @@ when opened straight from disk (file://), where fetch() is blocked.
 """
 
 import csv
+import hashlib
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -101,6 +103,15 @@ def main():
     body = ",\n".join(json.dumps(g, ensure_ascii=False, separators=(",", ":")) for g in games)
     OUT.write_text(f'window.BUILT="{built}";\nwindow.GAMES=[\n{body}\n];\n', encoding="utf-8")
     print(f"Wrote {len(games):,} games to {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
+
+    # Version the data.js URL in index.html so browsers don't keep a stale cached copy.
+    version = hashlib.sha1(OUT.read_bytes()).hexdigest()[:10]
+    page = OUT.parent / "index.html"
+    html = page.read_text(encoding="utf-8")
+    new = re.sub(r'src="data\.js(\?v=[^"]*)?"', f'src="data.js?v={version}"', html)
+    if new != html:
+        page.write_text(new, encoding="utf-8")
+        print(f"index.html now loads data.js?v={version}")
 
 
 if __name__ == "__main__":
