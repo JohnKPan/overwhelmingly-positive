@@ -92,7 +92,6 @@ def record(row, ai):
         "img": row["header_image"],
         "mc": num(row["metacritic_score"], int),
         "pt": num(row["median_playtime_hours"]),
-        "ow": row["owners_estimate"],
         "x": bool(ADULT_TAGS & set(tags)),
         "v": video,
         "vp": poster,

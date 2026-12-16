@@ -217,13 +217,13 @@ footer p{max-width:70ch;margin:0 0 10px}
   <div class="wrap">
     <h2>About this list</h2>
     <p>Steam gives a game the label <b>Overwhelmingly Positive</b> when at least 95% of its user reviews are positive and it has 500 or more reviews. This catalogue holds every game that carried that label for all-language reviews when the data was collected.</p>
-    <p>Sources: the Steam store search and store API (review scores, tags, prices, Steam Deck status) and SteamSpy (owner and playtime estimates). Prices are in US dollars. Owner and playtime figures are estimates. <span id="aiNote">An <b>AI</b> badge means the developer filled in Steam's AI Generated Content Disclosure on the store page; games without it have declared nothing, which is not proof that no AI was used.</span> <span id="built"></span></p>
+    <p>Sources: the Steam store search and store API (review scores, tags, prices, Steam Deck status) and SteamSpy (playtime estimates). Prices are in US dollars. Owner counts are rough estimates: 30 to 60 times the number of reviews, a common rule of thumb, since Steam doesn't publish sales. Playtime figures are SteamSpy estimates. <span id="aiNote">An <b>AI</b> badge means the developer filled in Steam's AI Generated Content Disclosure on the store page; games without it have declared nothing, which is not proof that no AI was used.</span> <span id="built"></span></p>
     <p>Your wishlist is saved in this browser only. Search and filters reset when you close the tab.</p>
     <p>Not affiliated with Valve. Game names and images belong to their owners and link to the Steam store.</p>
   </div>
 </footer>
 
-<script src="data.js?v=f4dade09ba"></script>
+<script src="data.js?v=dd3d69df24"></script>
 <script>
 {
 const G = window.GAMES || [];
@@ -231,6 +231,15 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = n => n == null ? '' : n.toLocaleString('en-US');
 const money = g => g.$ === 0 ? 'Free' : g.$ == null ? '' : '$' + g.$.toFixed(2);
+// Rough owner estimate from reviews: owners ≈ 30–60 × reviews (the common "Boxleiter" rule of thumb).
+const OWN_LO = 30, OWN_HI = 60;
+const sig2 = n => { const p = 10 ** (Math.floor(Math.log10(n)) - 1); return Math.round(n / p) * p; };
+function owners(r) {
+  if (!r) return '';
+  const lo = sig2(r * OWN_LO), hi = sig2(r * OWN_HI);
+  const m = x => (x / 1e6).toLocaleString('en-US', {maximumFractionDigits: 1});
+  return hi >= 1e6 ? `about ${m(lo)}–${m(hi)} million` : `about ${fmt(lo)}–${fmt(hi)}`;
+}
 const year = g => (g.d || '').slice(0, 4);
 const PAGE = 60;
 const abc = new Intl.Collator('en', {sensitivity: 'base', numeric: true}).compare;
@@ -409,7 +418,7 @@ function open(id) {
     ['Steam Deck', g.sd],
     ['Platforms', g.os.map(o => ({win:'Windows', mac:'Mac', linux:'Linux'}[o])).join(', ')],
     ['Median playtime', g.pt ? g.pt + ' h' : ''],
-    ['Owners (est.)', g.ow],
+    ['Owners (rough est.)', owners(g.r)],
     ['Metacritic', g.mc || ''],
     ['Players', [g.mp && 'Multiplayer', g.co && 'Co-op', g.vr && 'VR', g.ea && 'Early access'].filter(Boolean).join(', ') || 'Single-player'],
   ].filter(f => f[1]);
