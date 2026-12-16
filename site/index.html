@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overwhelmingly positive</title>
-<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag, price and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game that plays its first trailer. Games whose developers disclose AI-generated content get a badge, and can be hidden or shown alone.">
+<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag, price and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game that plays its first trailer. Games whose developers disclose AI-generated content get a badge and an AI content tag, and can be hidden or shown alone.">
 <meta name="description" content="Every Steam game rated Overwhelmingly Positive, with filters by genre, tag, price and features.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -220,9 +220,14 @@ const abc = new Intl.Collator('en', {sensitivity: 'base', numeric: true}).compar
 
 const MIN_TAG = 100;  // tags on more than this many games get a chip
 const ADULT = ['Sexual Content','Nudity','Hentai','NSFW'];
+// Games with a Steam AI disclosure get a selectable "AI content" tag.
+const AI_TAG = 'AI content';
+for (const g of G) if (g.ai && !g.t.includes(AI_TAG)) g.t.push(AI_TAG);
 const counts = {};
 for (const g of G) for (const t of new Set([...g.t, ...g.g])) counts[t] = (counts[t] || 0) + 1;
-const TOP = Object.keys(counts).filter(t => counts[t] > MIN_TAG).sort((a, b) => counts[b] - counts[a]);
+// Every tag on more than MIN_TAG games, most popular first; AI content is always included, at the front.
+const TOP = Object.keys(counts).filter(t => counts[t] > MIN_TAG || t === AI_TAG)
+  .sort((a, b) => (b === AI_TAG) - (a === AI_TAG) || counts[b] - counts[a]);
 const FEATS = [
   ['free','Free to play', g => g.$ === 0],
   ['sale','On sale', g => g.o > 0],
@@ -236,7 +241,6 @@ const FEATS = [
 ];
 // AI disclosure controls only appear when the data includes AI disclosures.
 const HAS_AI = G.some(g => g.ai);
-if (HAS_AI) FEATS.push(['ai','Uses AI content', g => !!g.ai]);
 const hasTag = (g, t) => g.t.includes(t) || g.g.includes(t);
 
 for (const g of G) g._s = (g.n + ' ' + g.dev.join(' ') + ' ' + g.pub.join(' ') + ' ' + g.t.join(' ')).toLowerCase();
