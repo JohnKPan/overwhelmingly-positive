@@ -1,11 +1,12 @@
 """
 Turn overwhelmingly_positive_full.csv into site/data.js for the static website in ./site.
 
-    python build_site.py
+    python build_site.py           (add --no-ai to leave AI disclosures out)
 
 data.js sets window.GAMES (an array, one compact record per game) and window.BUILT
 (the CSV's modified date). Each game's first trailer comes from the store appdetails
 cache that `steam_op_search.py full` leaves in ./cache; without it, games get no video.
+AI disclosures come from ai_disclosures.csv (fetch_ai_disclosures.py), if present.
 It is a script rather than JSON so index.html also works
 when opened straight from disk (file://), where fetch() is blocked.
 """
@@ -14,6 +15,7 @@ import csv
 import hashlib
 import json
 import re
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE / "overwhelmingly_positive_full.csv"
 OUT = HERE / "site" / "data.js"
 STORE_CACHE = HERE / "cache" / "store_appdetails"  # written by steam_op_search.py full
+AI_CSV = HERE / "ai_disclosures.csv"  # written by fetch_ai_disclosures.py
 
 ADULT_TAGS = {"Sexual Content", "Hentai", "Nudity", "NSFW"}
 
@@ -62,7 +65,7 @@ def first_movie(appid):
     return None, None
 
 
-def record(row):
+def record(row, ai):
     tags = split(row["all_tags"]) or split(row["top_tags"])
     video, poster = first_movie(row["appid"])
     players = split(row["player_categories"])
@@ -72,7 +75,8 @@ def record(row):
         "p": num(row["percent_positive_all_languages"], int),
         "r": num(row["review_count_all_languages"], int),
         "t": tags[:20],
-        "g": split(row["genres"]),
+        # Steam spells the genre "Free To Play" and the tag "Free to Play": use one spelling.
+        "g": [x.replace("Free To Play", "Free to Play") for x in split(row["genres"])],
         "d": row["release_date"],
         "$": price(row),
         "o": num(row["discount_pct"], int),
@@ -92,12 +96,23 @@ def record(row):
         "x": bool(ADULT_TAGS & set(tags)),
         "v": video,
         "vp": poster,
+        "ai": ai.get(row["appid"]),  # developer's AI disclosure text, or None
     }
 
 
 def main():
+    ai = {}
+    if "--no-ai" in sys.argv[1:]:
+        print("--no-ai: leaving AI disclosures out")
+    elif AI_CSV.exists():
+        with AI_CSV.open(encoding="utf-8-sig", newline="") as f:
+            ai = {r["appid"]: r["ai_disclosure"] or "(no details given)"
+                  for r in csv.DictReader(f) if r["has_ai"] == "True"}
+        print(f"{len(ai)} games have an AI disclosure")
+    else:
+        print("No ai_disclosures.csv: run fetch_ai_disclosures.py to add AI disclosures")
     with SRC.open(encoding="utf-8-sig", newline="") as f:
-        games = [record(r) for r in csv.DictReader(f)]
+        games = [record(r, ai) for r in csv.DictReader(f)]
     built = datetime.fromtimestamp(SRC.stat().st_mtime).strftime("%Y-%m-%d")
     OUT.parent.mkdir(exist_ok=True)
     body = ",\n".join(json.dumps(g, ensure_ascii=False, separators=(",", ":")) for g in games)
