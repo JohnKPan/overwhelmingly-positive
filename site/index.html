@@ -56,6 +56,8 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 
 .status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-block:18px 10px;color:var(--mute);font-size:14px}
 .status b{color:var(--ink)}
+#count{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#count .chip{height:30px;font-size:13px}
 #clear{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-size:14px}
 
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:20px;padding-bottom:24px}
@@ -297,15 +299,16 @@ function render(reset) {
   if (!list.length) grid.innerHTML = '<div class="empty">No games match these filters. Try removing one.</div>';
   $('#more').hidden = shown >= list.length;
   $('#more').textContent = `Show more (${fmt(list.length - shown)} left)`;
-  $('#count').innerHTML = `<span><b>${fmt(list.length)}</b> of ${fmt(G.length)} games</span>`;
+  // Active tag and feature filters, each removable, so they're visible even when the tag row is collapsed.
+  const act = st.tags.map(t => `<button class="chip x" type="button" data-tag="${esc(t)}" aria-pressed="true" aria-label="Remove ${esc(t)}">${esc(t)}</button>`)
+    .concat(FEATS.filter(f => st.feats.includes(f[0])).map(f => `<button class="chip x" type="button" data-feat="${f[0]}" aria-pressed="true" aria-label="Remove ${esc(f[1])}">${esc(f[1])}</button>`));
+  $('#count').innerHTML = `<span><b>${fmt(list.length)}</b> of ${fmt(G.length)} games</span>${act.join('')}`;
   $('#clear').hidden = !(st.q || st.tags.length || st.feats.length || st.price !== '');
   save();
 }
 
 function chips() {
-  const extra = st.tags.filter(t => !TOP.includes(t));
   const top = TOP.filter(t => !(st.adult && ADULT.includes(t)) || st.tags.includes(t));
-  top.sort((a, b) => st.tags.includes(b) - st.tags.includes(a));  // selected tags first, so they stay visible
   $('#genres').innerHTML = '<span class="lab">Tags</span>' + top.map(t =>
     `<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}<span class="n">${fmt(counts[t])}</span></button>`).join('');
   const open = !$('#genres').classList.contains('fold');
@@ -313,9 +316,6 @@ function chips() {
   $('#allTags').setAttribute('aria-expanded', open);
   $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.map(f =>
     `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${esc(f[1])}</button>`).join('');
-  document.querySelectorAll('#tagrow .chip').forEach(c => c.remove());
-  $('#tagIn').insertAdjacentHTML('beforebegin', extra.map(t =>
-    `<button class="chip x" type="button" data-tag="${esc(t)}" aria-pressed="true" aria-label="Remove ${esc(t)}">${esc(t)}</button>`).join(''));
 }
 
 function toggleTag(t) {
