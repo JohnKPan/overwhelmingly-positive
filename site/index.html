@@ -224,9 +224,8 @@ const AI_TAG = 'AI content';
 for (const g of G) if (g.ai && !g.t.includes(AI_TAG)) g.t.push(AI_TAG);
 const counts = {};
 for (const g of G) for (const t of new Set([...g.t, ...g.g])) counts[t] = (counts[t] || 0) + 1;
-// All tags, most popular first; AI content is pinned to the front.
-const TAGS = Object.keys(counts)
-  .sort((a, b) => (b === AI_TAG) - (a === AI_TAG) || counts[b] - counts[a] || abc(a, b));
+// All tags, most popular first.
+const TAGS = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || abc(a, b));
 const FEATS = [
   ['free','Free to play', g => g.$ === 0],
   ['sale','On sale', g => g.o > 0],
@@ -312,7 +311,7 @@ function render(reset) {
 
 function chips() {
   const shown = t => !(st.adult && ADULT.includes(t)) || st.tags.includes(t);
-  const top = TAGS.filter(t => (counts[t] >= STEPS[step] || t === AI_TAG) && shown(t));
+  const top = TAGS.filter(t => counts[t] >= STEPS[step] && shown(t));
   $('#genres').innerHTML = '<span class="lab">Tags</span>' + top.map(t =>
     `<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}<span class="n">${fmt(counts[t])}</span></button>`).join('');
   const next = STEPS[step + 1];
