@@ -89,6 +89,9 @@ dialog::backdrop{background:rgba(3,8,13,.75)}
 .facts dt{font-size:13px;color:var(--mute)}
 .facts dd{margin:0;font-weight:500}
 .dtags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 22px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.go.alt{background:transparent;color:var(--ink);border:1px solid var(--blue)}
+.go.alt:hover{background:var(--blue2)}
 .go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#06131d;font-weight:600;text-decoration:none}
 
 .vid{padding:0 clamp(16px,4vw,28px) 28px}
@@ -316,7 +319,10 @@ function open(id) {
     <p>${esc(g.s)}</p>
     <dl class="facts">${facts.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>
     <div class="dtags">${g.t.map(t => `<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}</button>`).join('')}</div>
-    <a class="go" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam</a>`;
+    <div class="links">
+      <a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
+      <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>
+    </div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
   cur = g.id;
