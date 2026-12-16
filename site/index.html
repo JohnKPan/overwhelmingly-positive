@@ -46,7 +46,6 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .chips .lab{font-size:13px;color:var(--mute);margin-right:4px;align-self:center}
 .chip .n{color:var(--mute);font-size:13px;margin-left:6px}
 .chip[aria-pressed=true] .n{color:#cfe8f7}
-#genres.fold{max-height:78px;overflow:hidden;padding-bottom:0;margin-bottom:6px}
 #allTags{background:none;border:0;color:var(--blue);cursor:pointer;font-size:14px;padding:4px 0 12px;min-height:32px}
 .chip{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;white-space:nowrap}
 .chip:hover{border-color:var(--blue)}
@@ -122,8 +121,6 @@ footer p{max-width:70ch;margin:0 0 10px}
   .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(16px,3vw));padding-inline:max(16px,3vw)}
   .chips::-webkit-scrollbar{display:none}
   .chips .lab{flex:none}
-  #genres.fold{max-height:none;padding-bottom:12px}
-  #allTags{display:none}
   #tagrow{flex-wrap:wrap;overflow:visible}
   #tagIn{flex:1 1 100%;width:auto}
   header::after{background:linear-gradient(180deg,rgba(11,17,24,.55),var(--band) 85%)}
@@ -174,7 +171,7 @@ footer p{max-width:70ch;margin:0 0 10px}
 </div>
 
 <main class="wrap">
-  <div class="chips fold" id="genres"></div>
+  <div class="chips" id="genres"></div>
   <button id="allTags" type="button" aria-controls="genres" aria-expanded="false"></button>
   <div class="chips" id="feats"><span class="lab">Features</span></div>
   <div class="chips" id="tagrow">
@@ -218,16 +215,18 @@ const year = g => (g.d || '').slice(0, 4);
 const PAGE = 60;
 const abc = new Intl.Collator('en', {sensitivity: 'base', numeric: true}).compare;
 
-const MIN_TAG = 100;  // tags on more than this many games get a chip
+// The tag row first shows tags on 250+ games; each "Show more tags" click lowers the bar.
+const STEPS = [250, 100, 50, 0];
+let step = 0;
 const ADULT = ['Sexual Content','Nudity','Hentai','NSFW'];
 // Games with a Steam AI disclosure get a selectable "AI content" tag.
 const AI_TAG = 'AI content';
 for (const g of G) if (g.ai && !g.t.includes(AI_TAG)) g.t.push(AI_TAG);
 const counts = {};
 for (const g of G) for (const t of new Set([...g.t, ...g.g])) counts[t] = (counts[t] || 0) + 1;
-// Every tag on more than MIN_TAG games, most popular first; AI content is always included, at the front.
-const TOP = Object.keys(counts).filter(t => counts[t] > MIN_TAG || t === AI_TAG)
-  .sort((a, b) => (b === AI_TAG) - (a === AI_TAG) || counts[b] - counts[a]);
+// All tags, most popular first; AI content is pinned to the front.
+const TAGS = Object.keys(counts)
+  .sort((a, b) => (b === AI_TAG) - (a === AI_TAG) || counts[b] - counts[a] || abc(a, b));
 const FEATS = [
   ['free','Free to play', g => g.$ === 0],
   ['sale','On sale', g => g.o > 0],
@@ -312,12 +311,14 @@ function render(reset) {
 }
 
 function chips() {
-  const top = TOP.filter(t => !(st.adult && ADULT.includes(t)) || st.tags.includes(t));
+  const shown = t => !(st.adult && ADULT.includes(t)) || st.tags.includes(t);
+  const top = TAGS.filter(t => (counts[t] >= STEPS[step] || t === AI_TAG) && shown(t));
   $('#genres').innerHTML = '<span class="lab">Tags</span>' + top.map(t =>
     `<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}<span class="n">${fmt(counts[t])}</span></button>`).join('');
-  const open = !$('#genres').classList.contains('fold');
-  $('#allTags').textContent = open ? 'Show fewer tags' : `Show all ${top.length} tags`;
-  $('#allTags').setAttribute('aria-expanded', open);
+  const next = STEPS[step + 1];
+  $('#allTags').textContent = next === undefined ? 'Show fewer tags'
+    : next ? `Show more tags (${next}+ games)` : `Show all ${fmt(TAGS.filter(shown).length)} tags`;
+  $('#allTags').setAttribute('aria-expanded', step > 0);
   $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.map(f =>
     `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${esc(f[1])}</button>`).join('');
 }
@@ -429,7 +430,7 @@ $('#q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout
 $('#sort').addEventListener('change', e => { st.sort = e.target.value; render(true); });
 $('#price').addEventListener('change', e => { st.price = e.target.value; render(true); });
 $('#adult').addEventListener('change', e => { st.adult = e.target.checked; chips(); render(true); });
-$('#allTags').addEventListener('click', () => { $('#genres').classList.toggle('fold'); chips(); });
+$('#allTags').addEventListener('click', () => { step = (step + 1) % STEPS.length; chips(); });
 $('#noai').addEventListener('change', e => { st.noai = e.target.checked; render(true); });
 $('#shuffle').addEventListener('click', () => { st.sort = 'shuffle'; st.seed = 1 + Math.floor(Math.random() * 2147483646); $('#sort').value = 'shuffle'; render(true); });
 $('#more').addEventListener('click', () => render(false));
