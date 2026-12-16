@@ -4,7 +4,9 @@ Turn overwhelmingly_positive_full.csv into site/data.js for the static website i
     python build_site.py
 
 data.js sets window.GAMES (an array, one compact record per game) and window.BUILT
-(the CSV's modified date). It is a script rather than JSON so index.html also works
+(the CSV's modified date). Each game's first trailer comes from the store appdetails
+cache that `steam_op_search.py full` leaves in ./cache; without it, games get no video.
+It is a script rather than JSON so index.html also works
 when opened straight from disk (file://), where fetch() is blocked.
 """
 
@@ -16,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "overwhelmingly_positive_full.csv"
 OUT = HERE / "site" / "data.js"
+STORE_CACHE = HERE / "cache" / "store_appdetails"  # written by steam_op_search.py full
 
 ADULT_TAGS = {"Sexual Content", "Hentai", "Nudity", "NSFW"}
 
@@ -38,8 +41,28 @@ def price(row):
     return num(p)
 
 
+def first_movie(appid):
+    """First trailer from the cached store appdetails: (HLS stream URL, thumbnail URL)."""
+    f = STORE_CACHE / f"{appid}.json"
+    if not f.exists():
+        return None, None
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+    except ValueError:
+        return None, None
+    if isinstance(d, dict) and len(d) == 1 and isinstance(next(iter(d.values())), dict):
+        d = next(iter(d.values()))
+    data = d.get("data", d) if isinstance(d, dict) else {}
+    movies = data.get("movies") or [] if isinstance(data, dict) else []
+    for m in movies:
+        if m.get("hls_h264"):
+            return m["hls_h264"], m.get("thumbnail")
+    return None, None
+
+
 def record(row):
     tags = split(row["all_tags"]) or split(row["top_tags"])
+    video, poster = first_movie(row["appid"])
     players = split(row["player_categories"])
     return {
         "id": int(row["appid"]),
@@ -65,6 +88,8 @@ def record(row):
         "pt": num(row["median_playtime_hours"]),
         "ow": row["owners_estimate"],
         "x": bool(ADULT_TAGS & set(tags)),
+        "v": video,
+        "vp": poster,
     }
 
 

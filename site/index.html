@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Overwhelmingly positive</title>
-<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag, price and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game.">
+<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag, price and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game that plays its first trailer.">
 <meta name="description" content="Every Steam game rated Overwhelmingly Positive, with filters by genre, tag, price and features.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@ a{color:var(--blue)}
 img{max-width:100%;display:block}
 button,select,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.wrap{max-width:1920px;margin:0 auto;padding-inline:max(16px,3vw)}
 
 header{background:var(--band);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
 #mosaic{position:absolute;inset:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;opacity:.22;transform:rotate(-4deg) scale(1.25);pointer-events:none}
@@ -43,7 +43,7 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding-block:4px 12px}
 .chips .lab{font-size:13px;color:var(--mute);margin-right:4px;align-self:center}
-.chip{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;white-space:nowrap}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;white-space:nowrap}
 .chip:hover{border-color:var(--blue)}
 .chip[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:#fff}
 .chip.x::after{content:" ×";opacity:.8}
@@ -53,17 +53,17 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .status b{color:var(--ink)}
 #clear{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-size:14px}
 
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,264px),1fr));gap:18px;padding-bottom:24px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:20px;padding-bottom:24px}
 .card{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid transparent;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0;transition:border-color .15s,transform .15s}
 .card:hover{border-color:var(--blue);transform:translateY(-2px)}
 .pic{position:relative;aspect-ratio:460/215;background:linear-gradient(135deg,#22303f,#16202b)}
 .pic img{position:relative;width:100%;height:100%;object-fit:cover}
 .pic .nm{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;color:var(--mute)}
-.score{position:absolute;left:8px;bottom:8px;background:rgba(6,14,22,.88);color:var(--blue);font:800 15px/1 Archivo,sans-serif;font-stretch:112%;padding:6px 8px;border-radius:6px}
+.score{position:absolute;left:10px;bottom:10px;background:rgba(6,14,22,.88);color:var(--blue);font:800 17px/1 Archivo,sans-serif;font-stretch:112%;padding:7px 9px;border-radius:6px}
 .sale{position:absolute;right:8px;top:8px;background:var(--hot);color:#fff;font-weight:600;font-size:13px;padding:3px 7px;border-radius:5px}
 .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
-.body h3{margin:0;font-size:16px;line-height:1.3;font-weight:600}
-.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.body h3{margin:0;font-size:18px;line-height:1.3;font-weight:600}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
 .meta .pr{color:var(--ink);font-weight:600;margin-left:auto}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
 .tags span{font-size:13px;background:#243241;color:#c4d3e0;padding:2px 8px;border-radius:4px}
@@ -85,17 +85,37 @@ dialog::backdrop{background:rgba(3,8,13,.75)}
 .meter .trk{flex:1;height:10px;border-radius:5px;background:#2b3a4a;overflow:hidden}
 .meter .trk i{display:block;height:100%;background:var(--blue)}
 .meter small{color:var(--mute);font-size:13px;display:block}
-.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px 20px;margin:18px 0;padding:16px 0;border-block:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px 20px;margin:18px 0;padding:16px 0;border-block:1px solid var(--line)}
 .facts dt{font-size:13px;color:var(--mute)}
 .facts dd{margin:0;font-weight:500}
 .dtags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 22px}
 .go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#06131d;font-weight:600;text-decoration:none}
 
+.vid{padding:0 clamp(16px,4vw,28px) 28px}
+.vid h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.vid video{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
+.vid p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 footer{background:var(--band);border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:36px 48px}
 footer h2{color:var(--ink);font-size:17px;margin:0 0 8px}
 footer p{max-width:70ch;margin:0 0 10px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media (max-width:600px){#tagIn{width:100%}.figs div{font-size:24px}}
+@media (max-width:900px){#grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}}
+@media (max-width:700px){
+  #bar{position:static;backdrop-filter:none}
+  .row{display:grid;grid-template-columns:1fr 1fr}
+  #q{grid-column:1/-1}
+  .tog{justify-content:flex-start}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(16px,3vw));padding-inline:max(16px,3vw)}
+  .chips::-webkit-scrollbar{display:none}
+  .chips .lab{flex:none}
+  #tagrow{flex-wrap:wrap;overflow:visible}
+  #tagIn{flex:1 1 100%;width:auto}
+  header::after{background:linear-gradient(180deg,rgba(11,17,24,.55),var(--band) 85%)}
+  .figs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .figs div{font-size:24px}
+  dialog{width:100%;max-width:100%;max-height:100%;height:100%;margin:0;border-radius:0}
+  .card:hover{transform:none}
+}
 </style>
 </head>
 <body>
@@ -119,7 +139,8 @@ footer p{max-width:70ch;margin:0 0 10px}
         <option value="old">Oldest</option>
         <option value="cheap">Price: low to high</option>
         <option value="dear">Price: high to low</option>
-        <option value="name">Name A–Z</option>
+        <option value="az">Alphabetical (A–Z)</option>
+        <option value="za">Alphabetical (Z–A)</option>
         <option value="shuffle">Shuffled</option>
       </select>
       <select id="price" aria-label="Price">
@@ -151,6 +172,11 @@ footer p{max-width:70ch;margin:0 0 10px}
 <dialog id="dlg" aria-labelledby="dTitle">
   <div class="dhead"><img id="dImg" alt=""><button id="close" type="button" aria-label="Close">×</button></div>
   <div class="dbody" id="dBody"></div>
+  <div class="vid" id="dVidBox" hidden>
+    <h3 id="dVidName">Trailer</h3>
+    <video id="dVid" controls muted playsinline preload="none"></video>
+    <p id="dVidErr" hidden>This trailer can't play here. <a id="dVidLink" target="_blank" rel="noopener">Watch it on Steam</a>.</p>
+  </div>
 </dialog>
 
 <footer>
@@ -172,6 +198,7 @@ const fmt = n => n == null ? '' : n.toLocaleString('en-US');
 const money = g => g.$ === 0 ? 'Free' : g.$ == null ? '' : '$' + g.$.toFixed(2);
 const year = g => (g.d || '').slice(0, 4);
 const PAGE = 60;
+const abc = new Intl.Collator('en', {sensitivity: 'base', numeric: true}).compare;
 
 const GENRES = ['Action','Adventure','RPG','Strategy','Simulation','Casual','Indie','Puzzle','Horror','Visual Novel','Platformer','Roguelike','Sports','Racing'];
 const FEATS = [
@@ -191,6 +218,7 @@ for (const g of G) g._s = (g.n + ' ' + g.dev.join(' ') + ' ' + g.pub.join(' ') +
 
 let st = {q:'', sort:'score', price:'', adult:true, tags:[], feats:[], seed:1};
 try { Object.assign(st, JSON.parse(localStorage.getItem('op-filters') || '{}')); } catch (e) {}
+if (st.sort === 'name') st.sort = 'az';
 const save = () => { try { localStorage.setItem('op-filters', JSON.stringify(st)); } catch (e) {} };
 
 let list = [], shown = 0;
@@ -215,7 +243,8 @@ function filter() {
     old: (a, b) => (a.d || '9').localeCompare(b.d || '9'),
     cheap: (a, b) => (a.$ ?? 1e9) - (b.$ ?? 1e9) || b.p - a.p,
     dear: (a, b) => (b.$ ?? -1) - (a.$ ?? -1) || b.p - a.p,
-    name: (a, b) => a.n.localeCompare(b.n),
+    az: (a, b) => abc(a.n, b.n),
+    za: (a, b) => abc(b.n, a.n),
   }[st.sort];
   if (by) list.sort(by);
   else {
@@ -289,7 +318,52 @@ function open(id) {
     <div class="dtags">${g.t.map(t => `<button class="chip" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}">${esc(t)}</button>`).join('')}</div>
     <a class="go" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam</a>`;
   if (!$('#dlg').open) $('#dlg').showModal();
+  $('#dlg').scrollTop = 0;
+  cur = g.id;
+  playVideo(g);
   if (location.hash !== '#app-' + id) history.replaceState(null, '', '#app-' + id);
+}
+
+let hls = null, cur = null;
+const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
+function loadHls() {
+  if (window.Hls) return Promise.resolve();
+  return loadHls.p || (loadHls.p = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = HLS_JS; s.onload = res; s.onerror = () => { loadHls.p = null; rej(); };
+    document.head.append(s);
+  }));
+}
+function stopVideo() {
+  const v = $('#dVid');
+  if (hls) { hls.destroy(); hls = null; }
+  v.pause(); v.removeAttribute('src'); v.load();
+}
+function playVideo(g) {
+  const box = $('#dVidBox'), v = $('#dVid'), err = $('#dVidErr');
+  stopVideo();
+  err.hidden = true; v.hidden = false;
+  box.hidden = !g.v;
+  if (!g.v) return;
+  $('#dVidLink').href = `https://store.steampowered.com/app/${g.id}/`;
+  v.poster = g.vp || g.img;
+  v.muted = true;
+  const id = g.id;
+  const fail = () => { if (cur !== id) return; stopVideo(); v.hidden = true; err.hidden = false; };
+  const go = () => v.play().catch(() => {});
+  if (!window.MediaSource && v.canPlayType('application/vnd.apple.mpegurl')) { v.src = g.v; go(); return; }
+  loadHls().then(() => {
+    if (cur !== id) return;
+    if (!Hls.isSupported()) {
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = g.v; go(); } else fail();
+      return;
+    }
+    hls = new Hls({capLevelToPlayerSize: true});
+    hls.on(Hls.Events.MANIFEST_PARSED, go);
+    hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) fail(); });
+    hls.loadSource(g.v);
+    hls.attachMedia(v);
+  }, fail);
 }
 
 function closeDlg() {
@@ -347,7 +421,7 @@ $('#grid').addEventListener('error', e => {
 }, true);
 $('#close').addEventListener('click', closeDlg);
 $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
-$('#dlg').addEventListener('close', () => { if (location.hash.startsWith('#app-')) history.replaceState(null, '', location.pathname + location.search); });
+$('#dlg').addEventListener('close', () => { cur = null; stopVideo(); if (location.hash.startsWith('#app-')) history.replaceState(null, '', location.pathname + location.search); });
 const fromHash = () => { const m = location.hash.match(/^#app-(\d+)$/); if (m) open(+m[1]); else closeDlg(); };
 window.addEventListener('hashchange', fromHash);
 
