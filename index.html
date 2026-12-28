@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overwhelmingly Positive Games</title>
+<meta name="claude:search" content="A browsable catalogue of every Steam game rated Overwhelmingly Positive by its players. Filter the cover-art grid by genre, tag (or hide a tag), price, number of reviews, release year, score and features such as co-op or Steam Deck, search by name, sort by score or date, or shuffle for a random pick. Dark game-store look with review percentages on each card and a detail panel per game that plays its first trailer. Games whose developers disclose AI-generated content get a badge and an AI content tag, and can be hidden or shown alone. A heart on each game adds it to a wishlist saved in the browser.">
+<meta name="description" content="Every Steam game rated Overwhelmingly Positive, with filters by genre, tag, price and features.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111821;--band:#0b1118;--card:#1a2430;--line:#2a3746;--ink:#e8eef4;--mute:#9fb0c0;--blue:#66c0f4;--blue2:#1f6f9f;--hot:#ff6b57;--ok:#8fd16a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--blue)}
+img{max-width:100%;display:block}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1920px;margin:0 auto;padding-inline:max(16px,3vw)}
+
+header{background:var(--band);border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+#mosaic{position:absolute;inset:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;opacity:.22;transform:rotate(-4deg) scale(1.25);pointer-events:none}
+#mosaic img{width:100%;aspect-ratio:460/215;object-fit:cover;border-radius:4px}
+header::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--band) 30%,transparent)}
+.hero{position:relative;z-index:1;padding-block:clamp(36px,6vw,72px)}
+h1{font:800 clamp(30px,5vw,96px)/1.02 Archivo,Inter,sans-serif;font-stretch:112%;margin:0}
+.lede{color:var(--mute);margin:14px 0 0;max-width:46ch;font-size:17px}
+.lede b{color:var(--ink)}
+.figs{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:24px}
+.figs div{font:800 30px/1 Archivo,sans-serif;font-stretch:112%;color:var(--blue)}
+.figs span{display:block;font:500 13px/1.4 Inter,sans-serif;color:var(--mute);margin-top:4px}
+
+#bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:10px}
+#q{flex:1 1 220px;height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:16px}
+select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.btn:hover,select:hover{border-color:var(--blue)}
+.btn.main{background:var(--blue);color:#06131d;border-color:var(--blue);font-weight:600}
+.btn.wl{border-color:var(--hot);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.wl .h{color:var(--hot);font-size:18px}
+.btn.wl .n{background:var(--hot);color:#fff;border-radius:10px;min-width:22px;padding:1px 7px;font-size:13px;line-height:18px;text-align:center}
+.btn.wl[aria-pressed=true]{background:var(--hot);color:#fff}
+.btn.wl[aria-pressed=true] .h{color:#fff}
+.btn.wl[aria-pressed=true] .n{background:#fff;color:var(--hot)}
+.bump{animation:bump .45s ease}
+@keyframes bump{40%{transform:scale(1.35)}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:20;background:#f4f7fa;color:#0b1118;border-radius:10px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);width:max-content;max-width:calc(100% - 24px);font-size:15px}
+#toast button{border:0;background:none;color:#1f6f9f;font-weight:700;cursor:pointer;min-height:36px;padding:0 6px;font-size:15px;white-space:nowrap}
+.empty b{color:var(--ink);font-size:18px}
+.tog{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px;color:var(--mute);font-size:14px;cursor:pointer}
+.tog input{width:18px;height:18px;accent-color:var(--blue)}
+
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-block:4px 12px}
+.chips .lab{font-size:13px;color:var(--mute);margin-right:4px;align-self:center}
+.chip .n{color:var(--mute);font-size:13px;margin-left:6px}
+.chip[aria-pressed=true] .n{color:#cfe8f7}
+#allTags{background:none;border:0;color:var(--blue);cursor:pointer;font-size:14px;padding:4px 0 12px;min-height:32px}
+.chip{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px;white-space:nowrap}
+.chip:hover{border-color:var(--blue)}
+.chip[aria-pressed=true]{background:var(--blue2);border-color:var(--blue);color:#fff}
+.chip.x::after{content:" ×";opacity:.8}
+.chip.no{background:#3b1d22;border-color:#d9534f;color:#f6c9c8;text-decoration:line-through}
+.chip.no .n{color:#f6c9c8}
+.chip.zero{opacity:.45}
+.hint{color:var(--mute);font-size:13px;margin-left:8px}
+#tagIn{height:34px;width:170px;padding:0 12px;border-radius:17px;border:1px dashed var(--line);background:transparent;font-size:16px}
+
+.status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-block:18px 10px;color:var(--mute);font-size:14px}
+.status b{color:var(--ink)}
+#count{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#count .chip{height:30px;font-size:13px}
+#clear{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-size:14px}
+
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:20px;padding-bottom:24px}
+.card{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid transparent;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--blue);transform:translateY(-2px)}
+.pic{position:relative;aspect-ratio:460/215;background:linear-gradient(135deg,#22303f,#16202b)}
+.pic img{position:relative;width:100%;height:100%;object-fit:cover}
+.pic .nm{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;color:var(--mute)}
+.score{position:absolute;left:10px;bottom:10px;background:rgba(6,14,22,.88);color:var(--blue);font:800 17px/1 Archivo,sans-serif;font-stretch:112%;padding:7px 9px;border-radius:6px}
+.badges{position:absolute;left:10px;top:10px;display:flex;gap:6px}
+.aib{background:#f4f7fa;color:#0b1118;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
+.hbb{background:#cb272c;color:#fff;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
+.wish{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(6,14,22,.82);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.wish:hover{color:var(--hot);background:rgba(6,14,22,.95)}
+.wish[aria-pressed=true]{color:var(--hot)}
+.sale{position:absolute;right:8px;top:8px;background:var(--hot);color:#fff;font-weight:600;font-size:13px;padding:3px 7px;border-radius:5px}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body h3{margin:0;font-size:18px;line-height:1.3;font-weight:600}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.meta .pr{color:var(--ink);font-weight:600;margin-left:auto}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:4px}
+.tags span{font-size:13px;background:#243241;color:#c4d3e0;padding:2px 8px;border-radius:4px}
+.deck{color:var(--ok)}
+
+#more{display:block;margin:8px auto 48px;min-width:220px}
+.empty{grid-column:1/-1;text-align:center;padding:64px 16px;color:var(--mute)}
+
+dialog{border:0;padding:0;border-radius:14px;background:var(--card);color:var(--ink);width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,8,13,.75)}
+.dhead{position:relative}
+.dhead img{width:100%;aspect-ratio:460/215;object-fit:cover}
+#close{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(6,14,22,.85);font-size:22px;cursor:pointer}
+.dbody{padding:20px clamp(16px,4vw,28px) 28px}
+#dBody{padding-bottom:8px}
+#dMore{padding-top:0}
+.dbody h2{font:800 clamp(26px,4vw,36px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0 0 6px}
+.by{color:var(--mute);font-size:14px;margin:0 0 16px}
+.meter{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.meter .big{font:800 34px/1 Archivo,sans-serif;font-stretch:112%;color:var(--blue)}
+.meter .trk{flex:1;height:10px;border-radius:5px;background:#2b3a4a;overflow:hidden}
+.meter .trk i{display:block;height:100%;background:var(--blue)}
+.meter small{color:var(--mute);font-size:13px;display:block}
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px 20px;margin:18px 0;padding:16px 0;border-block:1px solid var(--line)}
+.facts dt{font-size:13px;color:var(--mute)}
+.facts dd{margin:0;font-weight:500}
+.aid{background:#243241;border:1px solid #3a4b5e;border-radius:10px;padding:14px 16px;margin:16px 0}
+.aid h3{margin:0 0 6px;font-size:15px}
+.aid p{margin:0;white-space:pre-line;color:#c9d6e2;font-size:15px}
+.go.hum{background:#cb272c;color:#fff}
+.go.hum:hover{background:#e0383d}
+.dtags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 22px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.go.alt{background:transparent;color:var(--ink);border:1px solid var(--blue)}
+.go.alt:hover{background:var(--blue2)}
+button.go{cursor:pointer;font-weight:600}
+.go.wishbtn[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
+.go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#06131d;font-weight:600;text-decoration:none}
+
+.vid{padding:0 clamp(16px,4vw,28px) 4px}
+.vid h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 8px}
+.vid video{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
+.vid p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+footer{background:var(--band);border-top:1px solid var(--line);color:var(--mute);font-size:14px;padding-block:36px 48px}
+footer p{max-width:70ch;margin:0 0 10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
+@media (max-width:900px){#grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}}
+@media (max-width:700px){
+  #bar{position:static;backdrop-filter:none}
+  .row{display:grid;grid-template-columns:1fr 1fr}
+  #q{grid-column:1/-1}
+  .tog{justify-content:flex-start}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1 * max(16px,3vw));padding-inline:max(16px,3vw)}
+  .chips::-webkit-scrollbar{display:none}
+  .chips .lab{flex:none}
+  #tagrow{flex-wrap:wrap;overflow:visible}
+  #tagIn{flex:1 1 100%;width:auto}
+  header::after{background:linear-gradient(180deg,rgba(11,17,24,.55),var(--band) 85%)}
+  .figs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .figs div{font-size:24px}
+  dialog{width:100%;max-width:100%;max-height:100%;height:100%;margin:0;border-radius:0}
+  .card:hover{transform:none}
+  /* Tags: bigger text and stronger contrast so they read on a phone screen */
+  .chip{font-size:15px;height:38px;padding:0 14px;color:var(--ink)}
+  .chip .n{font-size:14px;color:#c2d0dc}
+  .chips .lab,.hint{font-size:14px}
+  .hint{display:block;margin:0 0 10px;line-height:1.4}
+  #count .chip{font-size:14px;height:34px}
+  .tags span{font-size:14px;padding:3px 9px;background:#2d3e50;color:#e3ecf4}
+}
+</style>
+</head>
+<body>
+<header>
+  <div id="mosaic" aria-hidden="true"></div>
+  <div class="wrap hero">
+    <h1>Overwhelmingly Positive Games</h1>
+    <p class="lede">Every Steam game that players rate <b>Overwhelmingly Positive</b>: at least 95% positive across 500 or more reviews. Tap <span style="color:var(--hot)">♡</span> on any game to save it to your wishlist.</p>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<div id="bar">
+  <div class="wrap">
+    <div class="row">
+      <input id="q" type="search" placeholder="Search games, developers, tags" aria-label="Search" autocomplete="off">
+      <select id="sort" aria-label="Sort">
+        <option value="score">Highest rated</option>
+        <option value="reviews">Most reviewed</option>
+        <option value="new">Newest</option>
+        <option value="old">Oldest</option>
+        <option value="cheap">Price: low to high</option>
+        <option value="dear">Price: high to low</option>
+        <option value="az">Alphabetical (A–Z)</option>
+        <option value="za">Alphabetical (Z–A)</option>
+        <option value="shuffle">Shuffled</option>
+      </select>
+      <select id="price" aria-label="Price">
+        <option value="">Any price</option>
+        <option value="0">Free</option>
+        <option value="5">Under $5</option>
+        <option value="10">Under $10</option>
+        <option value="20">Under $20</option>
+      </select>
+      <select id="minr" aria-label="Minimum number of reviews">
+        <option value="">500+ reviews</option>
+        <option value="1000">1,000+ reviews</option>
+        <option value="5000">5,000+ reviews</option>
+        <option value="10000">10,000+ reviews</option>
+        <option value="50000">50,000+ reviews</option>
+        <option value="100000">100,000+ reviews</option>
+      </select>
+      <select id="year" aria-label="Released in or after"><option value="">Any release year</option></select>
+      <select id="minp" aria-label="Minimum positive reviews">
+        <option value="">95%+ positive</option>
+        <option value="96">96%+ positive</option>
+        <option value="97">97%+ positive</option>
+        <option value="98">98%+ positive</option>
+        <option value="99">99%+ positive</option>
+      </select>
+      <button class="btn main" id="shuffle" type="button">Shuffle</button>
+      <button class="btn wl" id="wishBtn" type="button" data-feat="wish" aria-pressed="false" title="Show only your wishlist"><span class="h" aria-hidden="true">♥</span>Wishlist<span class="n" id="wishN">0</span></button>
+      <label class="tog"><input type="checkbox" id="adult" checked> Hide adult content</label>
+      <label class="tog" id="noaiBox"><input type="checkbox" id="noai"> Hide AI content</label>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="chips" id="genres"></div>
+  <button id="allTags" type="button" aria-controls="genres" aria-expanded="false"></button><span class="hint">Click a tag once to show only those games, twice to hide them.</span>
+  <div class="chips" id="feats"><span class="lab">Features</span></div>
+  <div class="chips" id="tagrow">
+    <span class="lab">Other tags</span>
+    <input id="tagIn" list="tagList" placeholder="Add any tag…" aria-label="Add a tag filter" autocomplete="off">
+    <datalist id="tagList"></datalist>
+  </div>
+  <div class="status"><span id="count"></span><button id="clear" type="button" hidden>Clear filters</button></div>
+  <div id="grid"></div>
+  <button class="btn" id="more" type="button" hidden>Show more</button>
+</main>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dhead"><img id="dImg" alt=""><button id="close" type="button" aria-label="Close">×</button></div>
+  <div class="dbody" id="dBody"></div>
+  <!-- The trailer sits between the description (dBody) and the rest of the details (dMore). -->
+  <div class="vid" id="dVidBox" hidden>
+    <h3 id="dVidName">Trailer</h3>
+    <video id="dVid" controls muted playsinline preload="none"></video>
+    <p id="dVidErr" hidden>This trailer can't play here. <a id="dVidLink" target="_blank" rel="noopener">Watch it on Steam</a>.</p>
+  </div>
+  <div class="dbody" id="dMore"></div>
+</dialog>
+
+<footer>
+  <div class="wrap">
+    <p>Data from Steam and SteamSpy<span id="built"></span>. <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span></p>
+    <p>Not affiliated with Valve.</p>
+  </div>
+</footer>
+
+<script src="data.js?v=773abd8f98"></script>
+<script src="bundles.js?v=f5ed5b5118"></script>
+<script>
+{
+const G = window.GAMES || [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n == null ? '' : n.toLocaleString('en-US');
+const money = g => g.$ === 0 ? 'Free' : g.$ == null ? '' : '$' + g.$.toFixed(2);
+const year = g => (g.d || '').slice(0, 4);
+const PAGE = 60;
+const abc = new Intl.Collator('en', {sensitivity: 'base', numeric: true}).compare;
+
+// The tag row first shows tags on 250+ games; each "Show more tags" click lowers the bar.
+const STEPS = [250, 100, 50, 0];
+let step = 0;
+const ADULT = ['Sexual Content','Nudity','Hentai','NSFW'];
+// Games with a Steam AI disclosure get a selectable "AI content" tag.
+const AI_TAG = 'AI content';
+for (const g of G) if (g.ai && !g.t.includes(AI_TAG)) g.t.push(AI_TAG);
+// Games with any adult tag get a selectable, searchable "Adult content" tag.
+const ADULT_TAG = 'Adult content';
+for (const g of G) if (g.x && !g.t.includes(ADULT_TAG)) g.t.push(ADULT_TAG);
+const isAdultTag = t => t === ADULT_TAG || ADULT.includes(t);
+// Humble bundles each game is in (bundles.js, from fetch_humble_bundles.py): [title, url, end time in Unix seconds].
+// Bundles that have ended are dropped, so an old bundles.js shows fewer badges, never wrong ones.
+const BUNDLES = window.BUNDLES || {};
+const NOW = Date.now() / 1000;
+for (const g of G) g.hb = (BUNDLES[g.id] || []).filter(b => b[2] > NOW);
+const HAS_HB = G.some(g => g.hb.length);
+const endDay = b => new Date(b[2] * 1000).toLocaleDateString('en-US', {month:'short', day:'numeric'});
+const usd = p => p === 0 ? 'Free' : '$' + p.toFixed(2);
+const isChoice = b => /humble choice/i.test(b[0]);
+const counts = {};
+for (const g of G) for (const t of new Set([...g.t, ...g.g])) counts[t] = (counts[t] || 0) + 1;
+// All tags, most popular first.
+const TAGS = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || abc(a, b));
+// Wishlist: kept permanently in this browser (localStorage), unlike search and filters.
+const WISH_KEY = 'op-wishlist';
+let wish = new Set();
+const loadWish = () => { try { wish = new Set(JSON.parse(localStorage.getItem(WISH_KEY) || '[]').filter(Number.isInteger)); } catch (e) {} };
+const saveWish = () => { try { localStorage.setItem(WISH_KEY, JSON.stringify([...wish])); } catch (e) {} };
+loadWish();
+const FEATS = [
+  ['wish','My wishlist', g => wish.has(g.id)],
+  ['free','Free to play', g => g.$ === 0],
+  ['sale','On sale', g => g.o > 0],
+  ['coop','Co-op', g => g.co],
+  ['mp','Multiplayer', g => g.mp],
+  ['deck','Steam Deck verified', g => g.sd === 'Verified'],
+  ['vr','VR', g => g.vr],
+  ['ea','Early access', g => g.ea],
+  ['mac','Mac', g => g.os.includes('mac')],
+  ['linux','Linux', g => g.os.includes('linux')],
+  ['humble','In a Humble bundle', g => g.hb.length > 0],
+];
+// AI disclosure controls only appear when the data includes AI disclosures.
+const HAS_AI = G.some(g => g.ai);
+const hasTag = (g, t) => g.t.includes(t) || g.g.includes(t);
+
+for (const g of G) g._s = (g.n + ' ' + g.dev.join(' ') + ' ' + g.pub.join(' ') + ' ' + g.t.join(' ')).toLowerCase();
+
+let st = {q:'', sort:'score', price:'', minr:'', year:'', minp:'', adult:true, noai:false, tags:[], not:[], feats:[], seed:1};
+// Settings last only as long as the tab: they survive a refresh, and reset when the tab is closed.
+try { localStorage.removeItem('op-filters'); } catch (e) {}  // drop settings saved by earlier versions
+try { Object.assign(st, JSON.parse(sessionStorage.getItem('op-filters') || '{}')); } catch (e) {}
+if (st.sort === 'name') st.sort = 'az';
+const save = () => { try { sessionStorage.setItem('op-filters', JSON.stringify(st)); } catch (e) {} };
+
+let list = [], shown = 0;
+
+function rand(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+
+// Tag counts within the current results; null until the first filter() run.
+let live = null;
+
+// Returns a test for the current filters. ignore: one hidden tag to leave out of the test.
+function matcher() {
+  const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const fs = FEATS.filter(f => st.feats.includes(f[0]));
+  const max = st.price === '' ? null : +st.price;
+  return (g, ignore) =>
+    (!st.adult || !g.x) &&
+    (!st.noai || !g.ai) &&
+    words.every(w => g._s.includes(w)) &&
+    st.tags.every(t => hasTag(g, t)) &&
+    st.not.every(t => t === ignore || !hasTag(g, t)) &&
+    (!st.year || year(g) >= st.year) &&
+    g.p >= +st.minp &&
+    fs.every(f => f[2](g)) &&
+    (max == null || (g.$ != null && (max === 0 ? g.$ === 0 : g.$ < max))) &&
+    g.r >= +st.minr;
+}
+
+function filter() {
+  const m = matcher();
+  list = G.filter(g => m(g));
+  // Each tag's number: how many of these results have it. A hidden tag shows how many games it is hiding.
+  live = {};
+  for (const g of list) for (const t of new Set([...g.t, ...g.g])) live[t] = (live[t] || 0) + 1;
+  for (const t of st.not) live[t] = G.filter(g => hasTag(g, t) && m(g, t)).length;
+  const by = {
+    score: (a, b) => b.p - a.p || b.r - a.r,
+    reviews: (a, b) => b.r - a.r,
+    new: (a, b) => (b.d || '').localeCompare(a.d || ''),
+    old: (a, b) => (a.d || '9').localeCompare(b.d || '9'),
+    cheap: (a, b) => (a.$ ?? 1e9) - (b.$ ?? 1e9) || b.p - a.p,
+    dear: (a, b) => (b.$ ?? -1) - (a.$ ?? -1) || b.p - a.p,
+    az: (a, b) => abc(a.n, b.n),
+    za: (a, b) => abc(b.n, a.n),
+  }[st.sort];
+  if (by) list.sort(by);
+  else {
+    const r = rand(st.seed);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  }
+}
+
+function card(g) {
+  const tags = g.t.filter(t => t !== 'Singleplayer' && t !== 'Indie').slice(0, 3);
+  return `<div class="card" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.n)}">
+    <div class="pic"><span class="nm">${esc(g.n)}</span><img loading="lazy" alt="${esc(g.n)}" src="${esc(g.img)}" data-id="${g.id}">
+      <span class="score" title="${fmt(g.r)} reviews">${g.p}%</span>${g.ai || g.hb.length ? `<span class="badges">${g.ai ? '<span class="aib" title="The developer discloses AI-generated content">AI</span>' : ''}${g.hb.length ? `<span class="hbb" title="${esc(g.hb.map(b => `In ${b[0]}${b[3] != null ? ` from ${usd(b[3])}` : ''} until ${endDay(b)}`).join('\n'))}">Humble</span>` : ''}</span>` : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}${wishBtn(g, 'wish')}</div>
+    <div class="body"><h3>${esc(g.n)}</h3>
+      <div class="meta"><span>${fmt(g.r)} reviews</span><span>${esc(year(g))}</span>${g.sd === 'Verified' ? '<span class="deck">Deck ✓</span>' : ''}<span class="pr">${esc(money(g))}</span></div>
+      <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>
+  </div>`;
+}
+
+function wishBtn(g, cls) {
+  const on = wish.has(g.id);
+  const label = cls === 'wish' ? (on ? '♥' : '♡') : on ? '♥ On your wishlist' : '♡ Add to wishlist';
+  return `<button class="${cls}" type="button" data-wish="${g.id}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} wishlist: ${esc(g.n)}" title="${on ? 'Remove from wishlist' : 'Add to wishlist'}">${label}</button>`;
+}
+
+// The message stays 8 seconds; the countdown pauses while the mouse is over it or it has keyboard focus,
+// and starts again from 8 seconds once the mouse or focus leaves.
+const TOAST_MS = 8000;
+let toastTimer;
+const hideToastLater = () => { clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; }, TOAST_MS); };
+const holdToast = () => clearTimeout(toastTimer);
+const releaseToast = () => { const t = $('#toast'); if (!t.hidden && !t.matches(':hover') && !t.contains(document.activeElement)) hideToastLater(); };
+$('#toast').addEventListener('mouseenter', holdToast);
+$('#toast').addEventListener('focusin', holdToast);
+$('#toast').addEventListener('mouseleave', releaseToast);
+$('#toast').addEventListener('focusout', () => setTimeout(releaseToast));
+function toast(html) {
+  const t = $('#toast');
+  // Inside the open popup the toast must live in the dialog, or the dialog's backdrop covers it.
+  ($('#dlg').open ? $('#dlg') : document.body).append(t);
+  t.innerHTML = html; t.hidden = false;
+  if (t.matches(':hover')) holdToast(); else hideToastLater();
+}
+
+function toggleWish(id) {
+  const g = G.find(x => x.id === id);
+  const adding = !wish.has(id);
+  if (adding) wish.add(id); else wish.delete(id);
+  saveWish();
+  syncWish();
+  const n = $('#wishN');
+  n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump');
+  toast(adding
+    ? `<span>♥ Added <b>${esc(g.n)}</b> to your wishlist</span>${st.feats.includes('wish') ? '' : '<button type="button" data-act="showwish">View wishlist</button>'}`
+    : `<span>Removed <b>${esc(g.n)}</b> from your wishlist</span><button type="button" data-undo="${id}">Undo</button>`);
+}
+
+function syncWish() {
+  // Update every heart for the changed games without rebuilding the grid.
+  for (const b of document.querySelectorAll('[data-wish]')) {
+    const g = G.find(x => x.id === +b.dataset.wish);
+    if (g) b.outerHTML = wishBtn(g, b.classList.contains('wish') ? 'wish' : 'go alt wishbtn');
+  }
+  chips();
+  if (st.feats.includes('wish')) render(true);
+}
+
+function render(reset) {
+  const grid = $('#grid');
+  if (reset) { filter(); tagCounts(); shown = 0; grid.innerHTML = ''; }
+  const next = list.slice(shown, shown + PAGE);
+  grid.insertAdjacentHTML('beforeend', next.map(card).join(''));
+  shown += next.length;
+  if (!list.length) grid.innerHTML = st.feats.includes('wish') && !wish.size
+    ? '<div class="empty"><b>Your wishlist is empty.</b><br>Tap the ♡ on any game to save it here. Your wishlist stays in this browser, even after you close it.</div>'
+    : `<div class="empty">No games match these filters. ${st.adult && st.q && G.some(g => g.x && st.q.toLowerCase().split(/\s+/).every(w => g._s.includes(w))) ? 'Some adult games match: untick <b>Hide adult content</b> to see them.' : 'Try removing one.'}</div>`;
+  $('#more').hidden = shown >= list.length;
+  $('#more').textContent = `Show more (${fmt(list.length - shown)} left)`;
+  // Active tag and feature filters, each removable, so they're visible even when the tag row is collapsed.
+  const act = st.tags.map(t => `<button class="chip x" type="button" data-rm="${esc(t)}" aria-label="Remove ${esc(t)}">${esc(t)}</button>`)
+    .concat(st.not.map(t => `<button class="chip x no" type="button" data-rm="${esc(t)}" aria-label="Stop hiding ${esc(t)}">${esc(t)}</button>`))
+    .concat(FEATS.filter(f => st.feats.includes(f[0])).map(f => `<button class="chip x" type="button" data-feat="${f[0]}" aria-pressed="true" aria-label="Remove ${esc(f[1])}">${esc(f[1])}</button>`));
+  $('#count').innerHTML = `<span><b>${fmt(list.length)}</b> of ${fmt(G.length)} games</span>${act.join('')}`;
+  $('#clear').hidden = !(st.q || st.tags.length || st.not.length || st.feats.length || st.price !== '' || st.minr !== '' || st.year !== '' || st.minp !== '');
+  save();
+}
+
+// Put the live numbers on the tag row; tags with no games in the results are dimmed.
+function tagCounts() {
+  for (const c of document.querySelectorAll('#genres .chip')) {
+    const t = c.dataset.tag, n = live ? live[t] || 0 : counts[t];
+    c.querySelector('.n').textContent = fmt(n);
+    c.classList.toggle('zero', !n && !st.not.includes(t));
+  }
+}
+
+function chips() {
+  const shown = t => !(st.adult && ADULT.includes(t)) || st.tags.includes(t) || st.not.includes(t);
+  const top = TAGS.filter(t => counts[t] >= STEPS[step] && shown(t));
+  $('#genres').innerHTML = '<span class="lab">Tags</span>' + top.map(t =>
+    `<button class="${chipCls(t)}" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}"${noLabel(t)}>${esc(t)}<span class="n">${fmt(counts[t])}</span></button>`).join('');
+  const next = STEPS[step + 1];
+  $('#allTags').textContent = next === undefined ? 'Show fewer tags'
+    : next ? `Show more tags (${next}+ games)` : `Show all ${fmt(TAGS.filter(shown).length)} tags`;
+  $('#allTags').setAttribute('aria-expanded', step > 0);
+  $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.filter(f => f[0] !== 'wish' && (f[0] !== 'humble' || HAS_HB)).map(f =>
+    `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${esc(f[1])}</button>`).join('');
+  $('#wishBtn').setAttribute('aria-pressed', st.feats.includes('wish'));
+  $('#wishN').textContent = wish.size;
+  tagCounts();
+}
+
+// Excluded tags look struck through; screen readers hear "hidden".
+const chipCls = t => 'chip' + (st.not.includes(t) ? ' no' : '');
+const noLabel = t => st.not.includes(t) ? ` aria-label="${esc(t)}: hidden"` : '';
+// Each click moves a tag on: off -> show only games with it -> hide games with it -> off.
+function toggleTag(t) {
+  if (st.tags.includes(t)) { st.tags = st.tags.filter(x => x !== t); st.not = [...st.not, t]; }
+  else if (st.not.includes(t)) st.not = st.not.filter(x => x !== t);
+  else st.tags = [...st.tags, t];
+  if (isAdultTag(t) && st.tags.includes(t)) { st.adult = false; $('#adult').checked = false; }
+  chips(); render(true);
+}
+
+function removeTag(t) {
+  st.tags = st.tags.filter(x => x !== t); st.not = st.not.filter(x => x !== t);
+  chips(); render(true);
+}
+
+function open(id) {
+  const g = G.find(x => x.id === id);
+  if (!g) return;
+  const d = new Date(g.d + 'T00:00:00');
+  const facts = [
+    ['Released', isNaN(d) ? '' : d.toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'})],
+    ['Price', money(g) + (g.o > 0 ? ` (−${g.o}%)` : '')],
+    ['Steam Deck', g.sd],
+    ['Platforms', g.os.map(o => ({win:'Windows', mac:'Mac', linux:'Linux'}[o])).join(', ')],
+    ['Median playtime', g.pt ? g.pt + ' h' : ''],
+    ['Metacritic', g.mc || ''],
+    ['Players', [g.mp && 'Multiplayer', g.co && 'Co-op', g.vr && 'VR', g.ea && 'Early access'].filter(Boolean).join(', ') || 'Single-player'],
+  ].filter(f => f[1]);
+  $('#dImg').src = g.img; $('#dImg').alt = g.n;
+  $('#dBody').innerHTML = `
+    <h2 id="dTitle">${esc(g.n)}</h2>
+    <p class="by">${esc(g.dev.join(', '))}${g.pub.length && g.pub.join() !== g.dev.join() ? ' · published by ' + esc(g.pub.join(', ')) : ''}</p>
+    <div class="meter"><span class="big">${g.p}%</span><div style="flex:1"><div class="trk"><i style="width:${g.p}%"></i></div><small>positive of ${fmt(g.r)} reviews</small></div></div>
+    <p>${esc(g.s)}</p>`;
+  $('#dMore').innerHTML = `
+    ${g.ai ? `<div class="aid"><h3>AI generated content disclosure</h3><p>${esc(g.ai)}</p></div>` : ''}
+    <dl class="facts">${facts.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>
+    <div class="dtags">${g.t.map(t => `<button class="${chipCls(t)}" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}"${noLabel(t)}>${esc(t)}</button>`).join('')}</div>
+    <div class="links">
+      <a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
+      <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>
+      ${g.hb.map(b => `<a class="go hum" href="${esc(b[1])}" target="_blank" rel="noopener" title="${esc(`${b[0]}, until ${endDay(b)}`)}">${isChoice(b) ? 'Get with Humble Choice' : 'Get in Humble bundle'}${b[3] != null ? ` from ${usd(b[3])}${isChoice(b) ? '/month' : ''}` : ''}</a>`).join('')}
+      ${wishBtn(g, 'go alt wishbtn')}
+    </div>`;
+  if (!$('#dlg').open) $('#dlg').showModal();
+  $('#dlg').scrollTop = 0;
+  cur = g.id;
+  playVideo(g);
+  if (location.hash !== '#app-' + id) history.replaceState(null, '', '#app-' + id);
+}
+
+let hls = null, cur = null;
+const HLS_JS = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
+function loadHls() {
+  if (window.Hls) return Promise.resolve();
+  return loadHls.p || (loadHls.p = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = HLS_JS; s.onload = res; s.onerror = () => { loadHls.p = null; rej(); };
+    document.head.append(s);
+  }));
+}
+function stopVideo() {
+  const v = $('#dVid');
+  if (hls) { hls.destroy(); hls = null; }
+  v.pause(); v.removeAttribute('src'); v.load();
+}
+function playVideo(g) {
+  const box = $('#dVidBox'), v = $('#dVid'), err = $('#dVidErr');
+  stopVideo();
+  err.hidden = true; v.hidden = false;
+  box.hidden = !g.v;
+  if (!g.v) return;
+  $('#dVidLink').href = `https://store.steampowered.com/app/${g.id}/`;
+  v.poster = g.vp || g.img;
+  v.muted = true;
+  const id = g.id;
+  const fail = () => { if (cur !== id) return; stopVideo(); v.hidden = true; err.hidden = false; };
+  const go = () => v.play().catch(() => {});
+  if (!window.MediaSource && v.canPlayType('application/vnd.apple.mpegurl')) { v.src = g.v; go(); return; }
+  loadHls().then(() => {
+    if (cur !== id) return;
+    if (!Hls.isSupported()) {
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = g.v; go(); } else fail();
+      return;
+    }
+    hls = new Hls({capLevelToPlayerSize: true});
+    hls.on(Hls.Events.MANIFEST_PARSED, go);
+    hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) fail(); });
+    hls.loadSource(g.v);
+    hls.attachMedia(v);
+  }, fail);
+}
+
+function closeDlg() {
+  if ($('#dlg').open) $('#dlg').close();
+}
+
+// header
+const fig = [
+  [fmt(G.length), 'games'],
+];
+$('#figs').innerHTML = fig.map(f => `<div>${f[0]}<span>${f[1]}</span></div>`).join('');
+$('#mosaic').innerHTML = [...G].filter(g => !g.x).sort((a, b) => b.r - a.r).slice(0, 40)
+  .map(g => `<img alt="" loading="lazy" src="${esc(g.img)}">`).join('');
+$('#built').textContent = window.BUILT ? `, updated ${window.BUILT}` : '';
+
+$('#tagList').innerHTML = Object.keys(counts).sort((a, b) => counts[b] - counts[a])
+  .map(t => `<option value="${esc(t)}">${counts[t]} games</option>`).join('');
+
+// controls
+// Release year choices count back from the newest game, so they stay current as the data is refreshed.
+const NEWEST = Math.max(...G.map(g => +year(g) || 0));
+$('#year').insertAdjacentHTML('beforeend', [0, 1, 2, 4, 6, 11, 16].map(k => NEWEST - k)
+  .map((y, i) => `<option value="${y}">${i ? `${y} or later` : `Released in ${y}`}</option>`).join(''));
+$('#year').value = st.year;
+if ($('#year').value !== st.year) st.year = '';  // a saved year that is no longer offered
+$('#q').value = st.q; $('#sort').value = st.sort; $('#price').value = st.price; $('#minr').value = st.minr; $('#minp').value = st.minp; $('#adult').checked = st.adult; $('#noai').checked = st.noai;
+let timer;
+$('#q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => { st.q = e.target.value.trim(); render(true); }, 150); });
+$('#sort').addEventListener('change', e => { st.sort = e.target.value; render(true); });
+$('#price').addEventListener('change', e => { st.price = e.target.value; render(true); });
+$('#minr').addEventListener('change', e => { st.minr = e.target.value; render(true); });
+$('#year').addEventListener('change', e => { st.year = e.target.value; render(true); });
+$('#minp').addEventListener('change', e => { st.minp = e.target.value; render(true); });
+$('#adult').addEventListener('change', e => {
+  st.adult = e.target.checked;
+  if (st.adult) st.tags = st.tags.filter(t => !isAdultTag(t));
+  chips(); render(true);
+});
+$('#allTags').addEventListener('click', () => { step = (step + 1) % STEPS.length; chips(); });
+$('#noai').addEventListener('change', e => { st.noai = e.target.checked; render(true); });
+$('#shuffle').addEventListener('click', () => { st.sort = 'shuffle'; st.seed = 1 + Math.floor(Math.random() * 2147483646); $('#sort').value = 'shuffle'; render(true); });
+$('#more').addEventListener('click', () => render(false));
+$('#clear').addEventListener('click', () => {
+  Object.assign(st, {q:'', price:'', minr:'', year:'', minp:'', tags:[], not:[], feats:[]});
+  $('#q').value = ''; $('#price').value = ''; $('#minr').value = ''; $('#year').value = ''; $('#minp').value = ''; chips(); render(true);
+});
+$('#tagIn').addEventListener('change', e => {
+  const v = e.target.value.trim();
+  const t = Object.keys(counts).find(k => k.toLowerCase() === v.toLowerCase());
+  if (t && !st.tags.includes(t)) { st.not = st.not.filter(x => x !== t); toggleTag(t); }
+  e.target.value = '';
+});
+document.addEventListener('click', e => {
+  const u = e.target.closest('[data-undo]');
+  if (u) { toggleWish(+u.dataset.undo); return; }
+  if (e.target.closest('[data-act="showwish"]')) {
+    $('#toast').hidden = true;
+    closeDlg();
+    if (!st.feats.includes('wish')) { st.feats = [...st.feats, 'wish']; chips(); render(true); }
+    $('#count').scrollIntoView({block: 'center'});
+    return;
+  }
+  const w = e.target.closest('[data-wish]');
+  if (w) { toggleWish(+w.dataset.wish); return; }
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { removeTag(rm.dataset.rm); return; }
+  const c = e.target.closest('[data-tag],[data-feat],.card');
+  if (!c) return;
+  if (c.dataset.feat) { const f = c.dataset.feat; st.feats = st.feats.includes(f) ? st.feats.filter(x => x !== f) : [...st.feats, f]; chips(); render(true); }
+  else if (c.dataset.tag) { const inDlg = c.closest('dialog'); toggleTag(c.dataset.tag); if (inDlg) closeDlg(); }
+  else open(+c.dataset.id);
+});
+$('#grid').addEventListener('keydown', e => {
+  const c = e.target.closest('.card');
+  if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(+c.dataset.id); }
+});
+// Keep the wishlist in step when it changes in another tab.
+window.addEventListener('storage', e => { if (e.key === WISH_KEY) { loadWish(); syncWish(); } });
+$('#grid').addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG') return;
+  const alt = `https://cdn.cloudflare.steamstatic.com/steam/apps/${img.dataset.id}/header.jpg`;
+  if (img.dataset.id && img.src !== alt) img.src = alt; else img.remove();
+}, true);
+$('#close').addEventListener('click', closeDlg);
+$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
+$('#dlg').addEventListener('close', () => { cur = null; stopVideo(); if (location.hash.startsWith('#app-')) history.replaceState(null, '', location.pathname + location.search); });
+const fromHash = () => { const m = location.hash.match(/^#app-(\d+)$/); if (m) open(+m[1]); else closeDlg(); };
+window.addEventListener('hashchange', fromHash);
+
+const io = new IntersectionObserver(es => { if (es[0].isIntersecting && !$('#more').hidden) render(false); }, {rootMargin: '600px'});
+io.observe($('#more'));
+
+if (!HAS_AI) { $('#noaiBox').hidden = true; $('#aiNote').hidden = true; st.noai = false; }
+// No running Humble bundles (or no bundles.js): hide the note and drop a saved "In a Humble bundle" filter.
+if (!HAS_HB) { $('#hbNote').hidden = true; st.feats = st.feats.filter(f => f !== 'humble'); }
+$('#hbAt').textContent = window.BUNDLES_AT ? `, checked ${window.BUNDLES_AT}` : '';
+chips(); render(true); fromHash();
+}
+</script>
+</body>
+</html>
