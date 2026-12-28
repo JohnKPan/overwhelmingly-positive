@@ -308,13 +308,19 @@ const HAS_GMG = G.some(g => offer(g, 'g'));
 // The Humble filter covers both: in a running bundle, or sold on its own in the Humble Store.
 const onHumble = g => g.hb.length > 0 || !!offer(g, 'h');
 const HAS_HUMBLE = G.some(onHumble);
+// [price, html] pairs joined cheapest first; equal prices keep their order and unknown ones go last.
+const cheapestFirst = list => list.map(([p, h]) => [p ?? 1e9, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
 function storePrices(g) {
   const gmg = offer(g, 'g'), hum = offer(g, 'h'), steam = offer(g, 's');
   if (!gmg && !hum) return '';
   const link = (name, o) => o ? `<div><dt>${name}</dt><dd><a href="${esc(o[2])}" target="_blank" rel="noopener">${usd(o[0])}</a></dd></div>` : '';
   const verdict = !gmg || !hum ? '' : gmg[0] < hum[0] ? 'Cheaper on Green Man Gaming' : hum[0] < gmg[0] ? 'Cheaper on Humble' : 'Same price';
   return `<div class="stores">
-      <dl>${steam ? `<div><dt>Steam</dt><dd><span>${usd(steam[0])}</span></dd></div>` : ''}${link('Green Man Gaming', gmg)}${link('Humble Store', hum)}</dl>
+      <dl>${cheapestFirst([
+        steam && [steam[0], `<div><dt>Steam</dt><dd><span>${usd(steam[0])}</span></dd></div>`],
+        gmg && [gmg[0], link('Green Man Gaming', gmg)],
+        hum && [hum[0], link('Humble Store', hum)],
+      ].filter(Boolean))}</dl>
       ${verdict ? `<p>${verdict}</p>` : ''}
       <small>US prices${window.PRICES_AT ? `, checked ${esc(window.PRICES_AT)}` : ''}</small>
     </div>`;
@@ -554,11 +560,14 @@ function open(id) {
     <div class="dtags">${g.t.map(t => `<button class="${chipCls(t)}" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}"${noLabel(t)}>${esc(t)}</button>`).join('')}</div>
     ${stores}
     <div class="links">
-      <a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
-      <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>
-      ${g.hb.map(b => `<a class="go hum" href="${esc(b[1])}" target="_blank" rel="noopener" title="${esc(`${b[0]}, until ${endDay(b)}`)}">${isChoice(b) ? 'Get with Humble Choice' : 'Get in Humble bundle'}${b[3] != null ? ` from ${usd(b[3])}${isChoice(b) ? '/month' : ''}` : ''}</a>`).join('')}
-      ${hum ? `<a class="go hum" href="${esc(hum[2])}" target="_blank" rel="noopener">Get on Humble Store ${usd(hum[0])}</a>` : ''}
-      ${gmg ? `<a class="go gmg" href="${esc(gmg[2])}" target="_blank" rel="noopener">Get on Green Man Gaming ${usd(gmg[0])}</a>` : ''}
+      ${cheapestFirst([
+        [(offer(g, 's') || [g.$])[0], `<a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
+      <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>`],
+        gmg && [gmg[0], `<a class="go gmg" href="${esc(gmg[2])}" target="_blank" rel="noopener">Get on Green Man Gaming ${usd(gmg[0])}</a>`],
+        hum && [hum[0], `<a class="go hum" href="${esc(hum[2])}" target="_blank" rel="noopener">Get on Humble Store ${usd(hum[0])}</a>`],
+        // Humble Choice is a monthly subscription, so it goes after everything sold once.
+        ...g.hb.map(b => [isChoice(b) ? 1e8 : b[3], `<a class="go hum" href="${esc(b[1])}" target="_blank" rel="noopener" title="${esc(`${b[0]}, until ${endDay(b)}`)}">${isChoice(b) ? 'Get with Humble Choice' : 'Get in Humble bundle'}${b[3] != null ? ` from ${usd(b[3])}${isChoice(b) ? '/month' : ''}` : ''}</a>`]),
+      ].filter(Boolean))}
       ${wishBtn(g, 'go alt wishbtn')}
     </div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
