@@ -133,6 +133,8 @@ dialog::backdrop{background:rgba(3,8,13,.75)}
 .stores small{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
 .go.hum{background:#cb272c;color:#fff}
 .go.hum:hover{background:#e0383d}
+.go.gmg{background:#1a7f37;color:#fff}
+.go.gmg:hover{background:#21963f}
 .dtags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 22px}
 .links{display:flex;flex-wrap:wrap;gap:10px}
 .go.alt{background:transparent;color:var(--ink);border:1px solid var(--blue)}
@@ -302,6 +304,7 @@ const usd = p => p === 0 ? 'Free' : '$' + p.toFixed(2);
 // [price, end of the sale in Unix seconds or 0, link]. Sale prices that have ended are dropped.
 const PRICES = window.PRICES || {};
 const offer = (g, shop) => { const o = (PRICES[g.id] || {})[shop]; return o && (!o[1] || o[1] > Date.now() / 1000) ? o : null; };
+const HAS_GMG = G.some(g => offer(g, 'g'));
 function storePrices(g) {
   const gmg = offer(g, 'g'), hum = offer(g, 'h'), steam = offer(g, 's');
   if (!gmg && !hum) return '';
@@ -336,6 +339,7 @@ const FEATS = [
   ['mac','Mac', g => g.os.includes('mac')],
   ['linux','Linux', g => g.os.includes('linux')],
   ['humble','In a Humble bundle', g => g.hb.length > 0],
+  ['gmg','On Green Man Gaming', g => !!offer(g, 'g')],
 ];
 // AI disclosure controls only appear when the data includes AI disclosures.
 const HAS_AI = G.some(g => g.ai);
@@ -496,7 +500,7 @@ function chips() {
   $('#allTags').textContent = next === undefined ? 'Show fewer tags'
     : next ? `Show more tags (${next}+ games)` : `Show all ${fmt(TAGS.filter(shown).length)} tags`;
   $('#allTags').setAttribute('aria-expanded', step > 0);
-  $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.filter(f => f[0] !== 'wish' && (f[0] !== 'humble' || HAS_HB)).map(f =>
+  $('#feats').innerHTML = '<span class="lab">Features</span>' + FEATS.filter(f => f[0] !== 'wish' && (f[0] !== 'humble' || HAS_HB) && (f[0] !== 'gmg' || HAS_GMG)).map(f =>
     `<button class="chip" type="button" data-feat="${f[0]}" aria-pressed="${st.feats.includes(f[0])}">${esc(f[1])}</button>`).join('');
   $('#wishBtn').setAttribute('aria-pressed', st.feats.includes('wish'));
   $('#wishN').textContent = wish.size;
@@ -524,7 +528,7 @@ function open(id) {
   const g = G.find(x => x.id === id);
   if (!g) return;
   const d = new Date(g.d + 'T00:00:00');
-  const stores = storePrices(g);
+  const stores = storePrices(g), gmg = offer(g, 'g');
   const facts = [
     ['Released', isNaN(d) ? '' : d.toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'})],
     // When the store prices below include Steam's, that newer price replaces this one.
@@ -550,6 +554,7 @@ function open(id) {
       <a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
       <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>
       ${g.hb.map(b => `<a class="go hum" href="${esc(b[1])}" target="_blank" rel="noopener" title="${esc(`${b[0]}, until ${endDay(b)}`)}">${isChoice(b) ? 'Get with Humble Choice' : 'Get in Humble bundle'}${b[3] != null ? ` from ${usd(b[3])}${isChoice(b) ? '/month' : ''}` : ''}</a>`).join('')}
+      ${gmg ? `<a class="go gmg" href="${esc(gmg[2])}" target="_blank" rel="noopener">Get on Green Man Gaming ${usd(gmg[0])}</a>` : ''}
       ${wishBtn(g, 'go alt wishbtn')}
     </div>`;
   if (!$('#dlg').open) $('#dlg').showModal();
@@ -696,6 +701,7 @@ if (!HAS_AI) { $('#noaiBox').hidden = true; $('#aiNote').hidden = true; st.noai 
 // No running Humble bundles (or no bundles.js): hide the note and drop a saved "In a Humble bundle" filter.
 if (!HAS_HB) { $('#hbNote').hidden = true; st.feats = st.feats.filter(f => f !== 'humble'); }
 if (!Object.keys(PRICES).length) $('#prNote').hidden = true;
+if (!HAS_GMG) st.feats = st.feats.filter(f => f !== 'gmg');  // no prices.js: drop a saved filter
 $('#hbAt').textContent = window.BUNDLES_AT ? `, checked ${window.BUNDLES_AT}` : '';
 chips(); render(true); fromHash();
 }
