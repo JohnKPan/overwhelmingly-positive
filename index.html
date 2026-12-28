@@ -123,6 +123,14 @@ dialog::backdrop{background:rgba(3,8,13,.75)}
 .aid{background:#243241;border:1px solid #3a4b5e;border-radius:10px;padding:14px 16px;margin:16px 0}
 .aid h3{margin:0 0 6px;font-size:15px}
 .aid p{margin:0;white-space:pre-line;color:#c9d6e2;font-size:15px}
+.stores{margin:0 0 22px}
+.stores dl{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}
+.stores dt{font-size:13px;color:var(--mute)}
+.stores dd{margin:0;font-weight:600}
+.stores dd a{display:inline-block;padding:4px 0}
+.stores dd span{display:inline-block;padding:4px 0}
+.stores p{margin:6px 0 0;font-weight:600}
+.stores small{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
 .go.hum{background:#cb272c;color:#fff}
 .go.hum:hover{background:#e0383d}
 .dtags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 22px}
@@ -252,13 +260,14 @@ footer p{max-width:70ch;margin:0 0 10px}
 
 <footer>
   <div class="wrap">
-    <p>Data from Steam and SteamSpy<span id="built"></span>. <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span></p>
+    <p>Data from Steam and SteamSpy<span id="built"></span>. <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
     <p>Not affiliated with Valve.</p>
   </div>
 </footer>
 
 <script src="data.js?v=773abd8f98"></script>
 <script src="bundles.js?v=f5ed5b5118"></script>
+<script src="prices.js?v=0edc3dabba"></script>
 <script>
 {
 const G = window.GAMES || [];
@@ -289,6 +298,21 @@ for (const g of G) g.hb = (BUNDLES[g.id] || []).filter(b => b[2] > NOW);
 const HAS_HB = G.some(g => g.hb.length);
 const endDay = b => new Date(b[2] * 1000).toLocaleDateString('en-US', {month:'short', day:'numeric'});
 const usd = p => p === 0 ? 'Free' : '$' + p.toFixed(2);
+// Green Man Gaming (g), Humble Store (h) and Steam (s) prices per game (prices.js, from build_prices.py):
+// [price, end of the sale in Unix seconds or 0, link]. Sale prices that have ended are dropped.
+const PRICES = window.PRICES || {};
+const offer = (g, shop) => { const o = (PRICES[g.id] || {})[shop]; return o && (!o[1] || o[1] > Date.now() / 1000) ? o : null; };
+function storePrices(g) {
+  const gmg = offer(g, 'g'), hum = offer(g, 'h'), steam = offer(g, 's');
+  if (!gmg && !hum) return '';
+  const link = (name, o) => o ? `<div><dt>${name}</dt><dd><a href="${esc(o[2])}" target="_blank" rel="noopener">${usd(o[0])}</a></dd></div>` : '';
+  const verdict = !gmg || !hum ? '' : gmg[0] < hum[0] ? 'Cheaper on Green Man Gaming' : hum[0] < gmg[0] ? 'Cheaper on Humble' : 'Same price';
+  return `<div class="stores">
+      <dl>${steam ? `<div><dt>Steam</dt><dd><span>${usd(steam[0])}</span></dd></div>` : ''}${link('Green Man Gaming', gmg)}${link('Humble Store', hum)}</dl>
+      ${verdict ? `<p>${verdict}</p>` : ''}
+      <small>US prices${window.PRICES_AT ? `, checked ${esc(window.PRICES_AT)}` : ''}</small>
+    </div>`;
+}
 const isChoice = b => /humble choice/i.test(b[0]);
 const counts = {};
 for (const g of G) for (const t of new Set([...g.t, ...g.g])) counts[t] = (counts[t] || 0) + 1;
@@ -500,9 +524,11 @@ function open(id) {
   const g = G.find(x => x.id === id);
   if (!g) return;
   const d = new Date(g.d + 'T00:00:00');
+  const stores = storePrices(g);
   const facts = [
     ['Released', isNaN(d) ? '' : d.toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'})],
-    ['Price', money(g) + (g.o > 0 ? ` (−${g.o}%)` : '')],
+    // When the store prices below include Steam's, that newer price replaces this one.
+    ['Price', stores && offer(g, 's') ? '' : money(g) + (g.o > 0 ? ` (−${g.o}%)` : '')],
     ['Steam Deck', g.sd],
     ['Platforms', g.os.map(o => ({win:'Windows', mac:'Mac', linux:'Linux'}[o])).join(', ')],
     ['Median playtime', g.pt ? g.pt + ' h' : ''],
@@ -519,6 +545,7 @@ function open(id) {
     ${g.ai ? `<div class="aid"><h3>AI generated content disclosure</h3><p>${esc(g.ai)}</p></div>` : ''}
     <dl class="facts">${facts.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>
     <div class="dtags">${g.t.map(t => `<button class="${chipCls(t)}" type="button" data-tag="${esc(t)}" aria-pressed="${st.tags.includes(t)}"${noLabel(t)}>${esc(t)}</button>`).join('')}</div>
+    ${stores}
     <div class="links">
       <a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
       <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>
@@ -668,6 +695,7 @@ io.observe($('#more'));
 if (!HAS_AI) { $('#noaiBox').hidden = true; $('#aiNote').hidden = true; st.noai = false; }
 // No running Humble bundles (or no bundles.js): hide the note and drop a saved "In a Humble bundle" filter.
 if (!HAS_HB) { $('#hbNote').hidden = true; st.feats = st.feats.filter(f => f !== 'humble'); }
+if (!Object.keys(PRICES).length) $('#prNote').hidden = true;
 $('#hbAt').textContent = window.BUNDLES_AT ? `, checked ${window.BUNDLES_AT}` : '';
 chips(); render(true); fromHash();
 }
