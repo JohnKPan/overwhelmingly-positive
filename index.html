@@ -262,14 +262,14 @@ footer p{max-width:70ch;margin:0 0 10px}
 
 <footer>
   <div class="wrap">
-    <p>Data from Steam and SteamSpy<span id="built"></span>. <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
+    <p>Data from Steam and SteamSpy<span id="built"></span>.<span id="steamAt"></span> <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
     <p>Not affiliated with Valve.</p>
   </div>
 </footer>
 
-<script src="data.js?v=773abd8f98"></script>
-<script src="bundles.js?v=f5ed5b5118"></script>
-<script src="prices.js?v=9ba0faafc4"></script>
+<script src="data.js?v=28bd0672f7"></script>
+<script src="bundles.js?v=36146ca776"></script>
+<script src="prices.js?v=919a5b0181"></script>
 <script>
 {
 const G = window.GAMES || [];
@@ -300,7 +300,7 @@ for (const g of G) g.hb = (BUNDLES[g.id] || []).filter(b => b[2] > NOW);
 const HAS_HB = G.some(g => g.hb.length);
 const endDay = b => new Date(b[2] * 1000).toLocaleDateString('en-US', {month:'short', day:'numeric'});
 const usd = p => p === 0 ? 'Free' : '$' + p.toFixed(2);
-// Green Man Gaming (g), Humble Store (h) and Steam (s) prices per game (prices.js, from build_prices.py):
+// Green Man Gaming (g) and Humble Store (h) prices per game (prices.js, from build_prices.py); Steam's is g.$:
 // [price, end of the sale in Unix seconds or 0, link]. Sale prices that have ended are dropped.
 const PRICES = window.PRICES || {};
 const offer = (g, shop) => { const o = (PRICES[g.id] || {})[shop]; return o && (!o[1] || o[1] > Date.now() / 1000) ? o : null; };
@@ -311,7 +311,7 @@ const HAS_HUMBLE = G.some(onHumble);
 // [price, html] pairs joined cheapest first; equal prices keep their order and unknown ones go last.
 const cheapestFirst = list => list.map(([p, h]) => [p ?? 1e9, h]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
 function storePrices(g) {
-  const gmg = offer(g, 'g'), hum = offer(g, 'h'), steam = offer(g, 's');
+  const gmg = offer(g, 'g'), hum = offer(g, 'h'), steam = g.$ == null ? null : [g.$];
   if (!gmg && !hum) return '';
   const link = (name, o) => o ? `<div><dt>${name}</dt><dd><a href="${esc(o[2])}" target="_blank" rel="noopener">${usd(o[0])}</a></dd></div>` : '';
   const verdict = !gmg || !hum ? '' : gmg[0] < hum[0] ? 'Cheaper on Green Man Gaming' : hum[0] < gmg[0] ? 'Cheaper on Humble' : 'Same price';
@@ -322,7 +322,7 @@ function storePrices(g) {
         hum && [hum[0], link('Humble Store', hum)],
       ].filter(Boolean))}</dl>
       ${verdict ? `<p>${verdict}</p>` : ''}
-      <small>US prices${window.PRICES_AT ? `, checked ${esc(window.PRICES_AT)}` : ''}</small>
+      <small>US prices${window.PRICES_AT ? `, checked ${esc([window.PRICES_AT, window.STEAM_AT || window.PRICES_AT].sort()[0])}` : ''}</small>
     </div>`;
 }
 const isChoice = b => /humble choice/i.test(b[0]);
@@ -540,8 +540,8 @@ function open(id) {
   const stores = storePrices(g), gmg = offer(g, 'g'), hum = offer(g, 'h');
   const facts = [
     ['Released', isNaN(d) ? '' : d.toLocaleDateString('en-US', {year:'numeric', month:'short', day:'numeric'})],
-    // When the store prices below include Steam's, that newer price replaces this one.
-    ['Price', stores && offer(g, 's') ? '' : money(g) + (g.o > 0 ? ` (−${g.o}%)` : '')],
+    // The store prices below already include Steam's.
+    ['Price', stores && g.$ != null ? '' : money(g) + (g.o > 0 ? ` (−${g.o}%)` : '')],
     ['Steam Deck', g.sd],
     ['Platforms', g.os.map(o => ({win:'Windows', mac:'Mac', linux:'Linux'}[o])).join(', ')],
     ['Median playtime', g.pt ? g.pt + ' h' : ''],
@@ -561,7 +561,7 @@ function open(id) {
     ${stores}
     <div class="links">
       ${cheapestFirst([
-        [(offer(g, 's') || [g.$])[0], `<a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
+        [g.$, `<a class="go" href="steam://store/${g.id}" title="Opens this game's page in the Steam desktop app">Open in Steam app</a>
       <a class="go alt" href="https://store.steampowered.com/app/${g.id}/" target="_blank" rel="noopener">View on Steam website</a>`],
         gmg && [gmg[0], `<a class="go gmg" href="${esc(gmg[2])}" target="_blank" rel="noopener">Get on Green Man Gaming ${usd(gmg[0])}</a>`],
         hum && [hum[0], `<a class="go hum" href="${esc(hum[2])}" target="_blank" rel="noopener">Get on Humble Store ${usd(hum[0])}</a>`],
@@ -631,6 +631,7 @@ $('#figs').innerHTML = fig.map(f => `<div>${f[0]}<span>${f[1]}</span></div>`).jo
 $('#mosaic').innerHTML = [...G].filter(g => !g.x).sort((a, b) => b.r - a.r).slice(0, 40)
   .map(g => `<img alt="" loading="lazy" src="${esc(g.img)}">`).join('');
 $('#built').textContent = window.BUILT ? `, updated ${window.BUILT}` : '';
+$('#steamAt').textContent = window.STEAM_AT ? ` Steam prices checked ${window.STEAM_AT}.` : '';
 
 $('#tagList').innerHTML = Object.keys(counts).sort((a, b) => counts[b] - counts[a])
   .map(t => `<option value="${esc(t)}">${counts[t]} games</option>`).join('');
