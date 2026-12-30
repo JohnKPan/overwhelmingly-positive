@@ -144,6 +144,16 @@ button.go{cursor:pointer;font-weight:600}
 .go.wishbtn[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 .go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#06131d;font-weight:600;text-decoration:none}
 
+.sims{margin:26px 0 0}
+.sims h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 10px}
+.sims .row5{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-bottom:10px}
+.sim{background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;padding:0;cursor:pointer;text-align:left;color:var(--ink);display:flex;flex-direction:column}
+.sim:hover{border-color:var(--blue)}
+.sim img{width:100%;aspect-ratio:460/215;object-fit:cover;display:block}
+.sim b{font-size:14px;line-height:1.3;font-weight:600;padding:8px 10px 2px;overflow-wrap:anywhere}
+.sim small{font-size:13px;color:var(--mute);padding:0 10px 9px;margin-top:auto}
+.sims a{display:inline-block;padding:4px 0;font-size:14px}
+
 .vid{padding:0 clamp(16px,4vw,28px) 4px}
 .vid h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 8px}
 .vid video{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
@@ -270,7 +280,7 @@ footer p{max-width:70ch;margin:0 0 10px}
   </div>
 </footer>
 
-<script src="data.js?v=6dd4277c47"></script>
+<script src="data.js?v=17cdf58d0c"></script>
 <script src="bundles.js?v=0a3b0c0ab8"></script>
 <script src="prices.js?v=01ccc02085"></script>
 <script>
@@ -536,6 +546,15 @@ function removeTag(t) {
   chips(); render(true);
 }
 
+// Games with the most similar Steam tags (worked out by build_site.py), and Steam's own list.
+function similar(g) {
+  const sims = (g.sm || []).map(id => G.find(x => x.id === id)).filter(Boolean);
+  return `<div class="sims">${sims.length ? `<h3>Similar games on this site</h3>
+      <div class="row5">${sims.map(s => `<button class="sim" type="button" data-id="${s.id}"><img loading="lazy" alt="" src="${esc(s.img)}" data-id="${s.id}"><b>${esc(s.n)}</b><small>${[s.e ? s.e[0] + '% in English' : s.p + '%', money(s)].filter(Boolean).join(' · ')}</small></button>`).join('')}</div>` : ''}
+      <a href="https://store.steampowered.com/recommended/morelike/app/${g.id}/" target="_blank" rel="noopener">More like this on Steam</a>
+    </div>`;
+}
+
 function open(id) {
   const g = G.find(x => x.id === id);
   if (!g) return;
@@ -572,7 +591,8 @@ function open(id) {
         ...g.hb.map(b => [isChoice(b) ? 1e8 : b[3], `<a class="go hum" href="${esc(b[1])}" target="_blank" rel="noopener" title="${esc(`${b[0]}, until ${endDay(b)}`)}">${isChoice(b) ? 'Get with Humble Choice' : 'Get in Humble bundle'}${b[3] != null ? ` from ${usd(b[3])}${isChoice(b) ? '/month' : ''}` : ''}</a>`]),
       ].filter(Boolean))}
       ${wishBtn(g, 'go alt wishbtn')}
-    </div>`;
+    </div>
+    ${similar(g)}`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
   cur = g.id;
@@ -687,11 +707,11 @@ document.addEventListener('click', e => {
   if (w) { toggleWish(+w.dataset.wish); return; }
   const rm = e.target.closest('[data-rm]');
   if (rm) { removeTag(rm.dataset.rm); return; }
-  const c = e.target.closest('[data-tag],[data-feat],.card');
+  const c = e.target.closest('[data-tag],[data-feat],.card,.sim');
   if (!c) return;
   if (c.dataset.feat) { const f = c.dataset.feat; st.feats = st.feats.includes(f) ? st.feats.filter(x => x !== f) : [...st.feats, f]; chips(); render(true); }
   else if (c.dataset.tag) { const inDlg = c.closest('dialog'); toggleTag(c.dataset.tag); if (inDlg) closeDlg(); }
-  else open(+c.dataset.id);
+  else { open(+c.dataset.id); if (c.matches('.sim')) $('#close').focus({preventScroll: true}); }
 });
 $('#grid').addEventListener('keydown', e => {
   const c = e.target.closest('.card');
@@ -699,12 +719,13 @@ $('#grid').addEventListener('keydown', e => {
 });
 // Keep the wishlist in step when it changes in another tab.
 window.addEventListener('storage', e => { if (e.key === WISH_KEY) { loadWish(); syncWish(); } });
-$('#grid').addEventListener('error', e => {
+const imgFail = e => {
   const img = e.target;
   if (img.tagName !== 'IMG') return;
   const alt = `https://cdn.cloudflare.steamstatic.com/steam/apps/${img.dataset.id}/header.jpg`;
   if (img.dataset.id && img.src !== alt) img.src = alt; else img.remove();
-}, true);
+};
+for (const s of ['#grid', '#dMore']) $(s).addEventListener('error', imgFail, true);
 $('#close').addEventListener('click', closeDlg);
 $('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
 $('#dlg').addEventListener('close', () => { cur = null; stopVideo(); if (location.hash.startsWith('#app-')) history.replaceState(null, '', location.pathname + location.search); });
