@@ -84,6 +84,7 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .pic img{position:relative;width:100%;height:100%;object-fit:cover}
 .pic .nm{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;color:var(--mute)}
 .score{position:absolute;left:10px;bottom:10px;background:rgba(6,14,22,.88);color:var(--blue);font:800 17px/1 Archivo,sans-serif;font-stretch:112%;padding:7px 9px;border-radius:6px}
+.score small{font:600 13px/1 Inter,sans-serif;color:var(--ink);margin-left:7px}
 .badges{position:absolute;left:10px;top:10px;display:flex;gap:6px}
 .aib{background:#f4f7fa;color:#0b1118;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
 .hbb{background:#cb272c;color:#fff;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
@@ -218,7 +219,8 @@ footer p{max-width:70ch;margin:0 0 10px}
       </select>
       <select id="year" aria-label="Released in or after"><option value="">Any release year</option></select>
       <select id="minp" aria-label="Minimum positive reviews">
-        <option value="">95%+ positive</option>
+        <option value="">Any score</option>
+        <option value="95">95%+ positive</option>
         <option value="96">96%+ positive</option>
         <option value="97">97%+ positive</option>
         <option value="98">98%+ positive</option>
@@ -262,14 +264,15 @@ footer p{max-width:70ch;margin:0 0 10px}
 
 <footer>
   <div class="wrap">
+    <p>A game counts if it's Overwhelmingly Positive in all languages or in English. The main score is for all languages.</p>
     <p>Data from Steam and SteamSpy<span id="built"></span>.<span id="steamAt"></span> <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
     <p>Not affiliated with Valve.</p>
   </div>
 </footer>
 
-<script src="data.js?v=9c0056f0a6"></script>
-<script src="bundles.js?v=00ccf00364"></script>
-<script src="prices.js?v=36421dc7d4"></script>
+<script src="data.js?v=6dd4277c47"></script>
+<script src="bundles.js?v=0a3b0c0ab8"></script>
+<script src="prices.js?v=01ccc02085"></script>
 <script>
 {
 const G = window.GAMES || [];
@@ -416,7 +419,7 @@ function card(g) {
   const tags = g.t.filter(t => t !== 'Singleplayer' && t !== 'Indie').slice(0, 3);
   return `<div class="card" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.n)}">
     <div class="pic"><span class="nm">${esc(g.n)}</span><img loading="lazy" alt="${esc(g.n)}" src="${esc(g.img)}" data-id="${g.id}">
-      <span class="score" title="${fmt(g.r)} reviews">${g.p}%</span>${g.ai || g.hb.length ? `<span class="badges">${g.ai ? '<span class="aib" title="The developer discloses AI-generated content">AI</span>' : ''}${g.hb.length ? `<span class="hbb" title="${esc(g.hb.map(b => `In ${b[0]}${b[3] != null ? ` from ${usd(b[3])}` : ''} until ${endDay(b)}`).join('\n'))}">Humble</span>` : ''}</span>` : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}${wishBtn(g, 'wish')}</div>
+      <span class="score" title="${fmt(g.r)} reviews">${g.p}%${g.e ? `<small>${g.e[0]}% in English</small>` : ''}</span>${g.ai || g.hb.length ? `<span class="badges">${g.ai ? '<span class="aib" title="The developer discloses AI-generated content">AI</span>' : ''}${g.hb.length ? `<span class="hbb" title="${esc(g.hb.map(b => `In ${b[0]}${b[3] != null ? ` from ${usd(b[3])}` : ''} until ${endDay(b)}`).join('\n'))}">Humble</span>` : ''}</span>` : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}${wishBtn(g, 'wish')}</div>
     <div class="body"><h3>${esc(g.n)}</h3>
       <div class="meta"><span>${fmt(g.r)} reviews</span><span>${esc(year(g))}</span>${g.sd === 'Verified' ? '<span class="deck">Deck ✓</span>' : ''}<span class="pr">${esc(money(g))}</span></div>
       <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>
@@ -552,7 +555,7 @@ function open(id) {
   $('#dBody').innerHTML = `
     <h2 id="dTitle">${esc(g.n)}</h2>
     <p class="by">${esc(g.dev.join(', '))}${g.pub.length && g.pub.join() !== g.dev.join() ? ' · published by ' + esc(g.pub.join(', ')) : ''}</p>
-    <div class="meter"><span class="big">${g.p}%</span><div style="flex:1"><div class="trk"><i style="width:${g.p}%"></i></div><small>positive of ${fmt(g.r)} reviews</small></div></div>
+    <div class="meter"><span class="big">${g.p}%</span><div style="flex:1"><div class="trk"><i style="width:${g.p}%"></i></div><small>positive of ${fmt(g.r)} reviews${g.e ? ` in all languages<br>${g.e[0]}% positive of ${fmt(g.e[1])} reviews in English` : ''}</small></div></div>
     <p>${esc(g.s)}</p>`;
   $('#dMore').innerHTML = `
     ${g.ai ? `<div class="aid"><h3>AI generated content disclosure</h3><p>${esc(g.ai)}</p></div>` : ''}
