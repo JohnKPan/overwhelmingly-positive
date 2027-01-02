@@ -153,6 +153,18 @@ button.go{cursor:pointer;font-weight:600}
 .sim small{font-size:13px;color:var(--mute);padding:0 10px 9px;margin-top:auto}
 .sims a{display:inline-block;padding:4px 0;font-size:14px}
 
+.live{margin:26px 0 0}
+.live h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 10px}
+.live .strms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:10px}
+.strm{background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;display:flex;flex-direction:column}
+.strm:hover{border-color:var(--blue)}
+.strm .shot{display:block;aspect-ratio:16/9;background:#0b1118}
+.strm img{width:100%;height:100%;object-fit:cover;display:block}
+.strm b{font-size:14px;line-height:1.3;font-weight:600;padding:8px 10px 2px;overflow-wrap:anywhere}
+.strm .ttl{font-size:13px;line-height:1.35;margin:0 10px 4px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.strm small{font-size:13px;color:var(--mute);padding:0 10px 9px;margin-top:auto}
+.live .all{display:inline-block;padding:4px 0;font-size:14px}
+
 .vid{padding:0 clamp(16px,4vw,28px) 4px}
 .vid h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 8px}
 .vid video{width:100%;aspect-ratio:16/9;background:#000;border-radius:8px;display:block}
@@ -276,6 +288,7 @@ footer p{max-width:70ch;margin:0 0 10px}
   <div class="wrap">
     <p>A game counts if it's Overwhelmingly Positive in all languages or in English. The main score is for all languages.</p>
     <p>Data from Steam and SteamSpy<span id="built"></span>.<span id="steamAt"></span> <span id="aiNote">Open a game to see if its developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
+    <p id="twNote" hidden>When you open a game, this site asks its helper on Cloudflare who is streaming it on Twitch, so Cloudflare sees your IP address and which game it is. If anyone is live, the pictures come from Twitch, which then sees your IP address too.</p>
     <p>Not affiliated with Valve.</p>
   </div>
 </footer>
@@ -558,6 +571,52 @@ function similar(g) {
     </div>`;
 }
 
+// Live on Twitch: fills the popup's #live box with the most watched streams of the game. The box stays
+// hidden when nobody is live, the game has no Twitch category, or anything fails.
+// TWITCH_API is the address of the helper in twitch-worker/. While it's empty, none of this runs.
+const TWITCH_API = 'https://op-twitch-live.overwhelmingly-positive.workers.dev/';
+const TWITCH_JS = 'twitch.js?v=72ebd7f247';  // Twitch's ID for each game, written by fetch_twitch_games.py
+function loadTwitchIds() {
+  return loadTwitchIds.p || (loadTwitchIds.p = new Promise((res, rej) => {
+    if (window.TWITCH) { res(); return; }
+    const s = document.createElement('script');
+    s.src = TWITCH_JS; s.onload = res; s.onerror = () => { loadTwitchIds.p = null; rej(new Error('no ' + TWITCH_JS)); };
+    document.head.append(s);
+  }));
+}
+async function showLive(g) {
+  const box = $('#live');
+  // The popup may have closed or moved on to another game while waiting.
+  const stale = () => cur !== g.id || !box.isConnected;
+  try {
+    await loadTwitchIds();
+    const id = (window.TWITCH || {})[g.id];
+    if (!id || stale()) return;
+    const r = await fetch(`${TWITCH_API}?game=${encodeURIComponent(id)}`, {signal: AbortSignal.timeout(10000), credentials: 'omit', referrerPolicy: 'no-referrer'});
+    if (!r.ok) return;
+    const d = await r.json();
+    const streams = d.streams.filter(s => /^[a-z0-9_]{1,25}$/i.test(s.login)).slice(0, 4);
+    if (!streams.length || stale()) return;
+    // Everything from Twitch is added as plain text, never as HTML.
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const link = (cls, href, text) => { const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
+    const row = el('div', 'strms');
+    for (const s of streams) {
+      const a = link('strm', 'https://www.twitch.tv/' + s.login), shot = el('span', 'shot');
+      if (/^https:\/\/static-cdn\.jtvnw\.net\//.test(s.thumb)) {
+        const img = el('img');
+        img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = s.thumb;
+        shot.append(img);
+      }
+      a.append(shot, el('b', '', String(s.name || s.login)), el('span', 'ttl', String(s.title || '')), el('small', '', `${fmt(Number(s.viewers) || 0)} watching`));
+      row.append(a);
+    }
+    box.replaceChildren(el('h3', '', 'Live on Twitch'), row);
+    if (d.game) box.append(link('all', 'https://www.twitch.tv/directory/game/' + encodeURIComponent(d.game), 'All live streams of this game'));
+    box.hidden = false;
+  } catch (e) {}  // no streams to show: the box stays hidden
+}
+
 function open(id) {
   const g = G.find(x => x.id === id);
   if (!g) return;
@@ -595,11 +654,13 @@ function open(id) {
       ].filter(Boolean))}
       ${wishBtn(g, 'go alt wishbtn')}
     </div>
+    ${TWITCH_API ? '<div class="live" id="live" hidden></div>' : ''}
     ${similar(g)}`;
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
   cur = g.id;
   playVideo(g);
+  if (TWITCH_API) showLive(g);
   if (location.hash !== '#app-' + id) history.replaceState(null, '', '#app-' + id);
 }
 
@@ -750,6 +811,7 @@ if (!HAS_AI) { $('#noaiBox').hidden = true; $('#aiNote').hidden = true; st.noai 
 if (!HAS_HB) $('#hbNote').hidden = true;
 if (!HAS_HUMBLE) st.feats = st.feats.filter(f => f !== 'humble');
 if (!Object.keys(PRICES).length) $('#prNote').hidden = true;
+$('#twNote').hidden = !TWITCH_API;
 if (!HAS_GMG) st.feats = st.feats.filter(f => f !== 'gmg');  // no prices.js: drop a saved filter
 $('#hbAt').textContent = window.BUNDLES_AT ? `, checked ${window.BUNDLES_AT}` : '';
 chips(); render(true); fromHash();
