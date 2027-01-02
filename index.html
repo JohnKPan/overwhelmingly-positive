@@ -154,9 +154,14 @@ button.go{cursor:pointer;font-weight:600}
 .sims a{display:inline-block;padding:4px 0;font-size:14px}
 
 .live{margin:26px 0 0}
-.live h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 10px}
-.live .strms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:10px}
-.strm{background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;display:flex;flex-direction:column}
+.live .top{display:flex;align-items:center;gap:8px;min-height:32px;margin:0 0 6px}
+.live h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 auto 0 0}
+.live .arr{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#243241;color:var(--ink);font-size:18px;line-height:1;padding:0;cursor:pointer}
+.live .arr:hover{border-color:var(--blue)}
+@media (hover:none){.live .arr{display:none}}
+/* One line that scrolls sideways; the card width leaves part of the next one showing. */
+.live .strms{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(145px,23%,175px);justify-content:start;gap:12px;margin-bottom:10px;padding-bottom:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#4a5f74 transparent}
+.strm{scroll-snap-align:start;background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;display:flex;flex-direction:column}
 .strm:hover{border-color:var(--blue)}
 .strm .shot{display:block;aspect-ratio:16/9;background:#0b1118}
 .strm img{width:100%;height:100%;object-fit:cover;display:block}
@@ -288,7 +293,7 @@ footer p{max-width:70ch;margin:0 0 10px}
   <div class="wrap">
     <p>A game counts if it's Overwhelmingly Positive in all languages or in English. The main score is for all languages.</p>
     <p>Data from Steam and SteamSpy<span id="built"></span>.<span id="steamAt"></span> <span id="aiNote">Open a game to see if its developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
-    <p id="twNote" hidden>When you open a game, this site asks its helper on Cloudflare who is streaming it on Twitch, so Cloudflare sees your IP address and which game it is. If anyone is live, the pictures come from Twitch, which then sees your IP address too.</p>
+    <p id="twNote" hidden>When you open a game, this site asks its helper on Cloudflare for Twitch streams and videos of it, so Cloudflare sees your IP address and which game it is. Any pictures come from Twitch, which then sees your IP address too.</p>
     <p>Not affiliated with Valve.</p>
   </div>
 </footer>
@@ -571,8 +576,9 @@ function similar(g) {
     </div>`;
 }
 
-// Live on Twitch: fills the popup's #live box with the most watched streams of the game. The box stays
-// hidden when nobody is live, the game has no Twitch category, or anything fails.
+// Live on Twitch: fills the popup's #live box with the most watched streams of the game or, when nobody is
+// live, its most viewed past videos. The box stays hidden when there are neither, the game has no Twitch
+// category, or anything fails.
 // TWITCH_API is the address of the helper in twitch-worker/. While it's empty, none of this runs.
 const TWITCH_API = 'https://op-twitch-live.overwhelmingly-positive.workers.dev/';
 const TWITCH_JS = 'twitch.js?v=72ebd7f247';  // Twitch's ID for each game, written by fetch_twitch_games.py
@@ -583,6 +589,18 @@ function loadTwitchIds() {
     s.src = TWITCH_JS; s.onload = res; s.onerror = () => { loadTwitchIds.p = null; rej(new Error('no ' + TWITCH_JS)); };
     document.head.append(s);
   }));
+}
+// "6h9m12s" -> "6h 9m"
+function playTime(s) {
+  const [, h, m, sec] = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(s) || [];
+  return h ? `${h}h ${m || 0}m` : m ? `${m} min` : sec ? `${sec} sec` : '';
+}
+// A date -> "3 weeks ago"
+function ago(date) {
+  const days = Math.floor((Date.now() - new Date(date)) / 864e5);
+  if (!(days >= 0)) return '';
+  const [n, unit] = days < 7 ? [days, 'day'] : days < 31 ? [Math.floor(days / 7), 'week'] : days < 365 ? [Math.floor(days / 30.5), 'month'] : [Math.floor(days / 365), 'year'];
+  return new Intl.RelativeTimeFormat('en', {numeric: 'auto'}).format(-n, unit);
 }
 async function showLive(g) {
   const box = $('#live'), adult = st.adult ? 'hide' : 'show';  // the helper leaves out crude and adults-only streams
@@ -595,25 +613,37 @@ async function showLive(g) {
     const r = await fetch(`${TWITCH_API}?game=${encodeURIComponent(id)}&adult=${adult}`, {signal: AbortSignal.timeout(10000), credentials: 'omit', referrerPolicy: 'no-referrer'});
     if (!r.ok) return;
     const d = await r.json();
-    const streams = d.streams.filter(s => /^[a-z0-9_]{1,25}$/i.test(s.login)).slice(0, 4);
-    if (!streams.length || stale()) return;
+    const streams = d.streams.filter(s => /^[a-z0-9_]{1,25}$/i.test(s.login)).slice(0, 10);
+    const videos = streams.length ? [] : (d.videos || []).filter(v => /^[0-9]{1,20}$/.test(v.id)).slice(0, 10);
+    if (!streams.length && !videos.length || stale()) return;
     // Everything from Twitch is added as plain text, never as HTML.
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
     const link = (cls, href, text) => { const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
     const row = el('div', 'strms');
-    for (const s of streams) {
-      const a = link('strm', 'https://www.twitch.tv/' + s.login), shot = el('span', 'shot');
+    const add = (href, s, note) => {
+      const a = link('strm', href), shot = el('span', 'shot');
       if (/^https:\/\/static-cdn\.jtvnw\.net\//.test(s.thumb)) {
         const img = el('img');
         img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.onerror = () => img.remove(); img.src = s.thumb;
         shot.append(img);
       }
-      a.append(shot, el('b', '', String(s.name || s.login)), el('span', 'ttl', String(s.title || '')), el('small', '', `${fmt(Number(s.viewers) || 0)} watching`));
+      a.append(shot, el('b', '', String(s.name || s.login || '')), el('span', 'ttl', String(s.title || '')), el('small', '', note));
       row.append(a);
-    }
-    box.replaceChildren(el('h3', '', 'Live on Twitch'), row);
-    if (d.game) box.append(link('all', 'https://www.twitch.tv/directory/game/' + encodeURIComponent(d.game), 'All live streams of this game'));
+    };
+    for (const s of streams) add('https://www.twitch.tv/' + s.login, s, `${fmt(Number(s.viewers) || 0)} watching`);
+    for (const v of videos) add('https://www.twitch.tv/videos/' + v.id, v,
+      [`${fmt(Number(v.views) || 0)} view${v.views === 1 ? '' : 's'}`, playTime(v.length), ago(v.date)].filter(Boolean).join(' · '));
+    const arrow = (text, label, way) => {
+      const b = el('button', 'arr', text);
+      b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = () => row.scrollBy({left: way * row.clientWidth * 0.8});
+      return b;
+    };
+    const top = el('div', 'top'), arrows = [arrow('‹', 'Scroll back', -1), arrow('›', 'Scroll on', 1)];
+    top.append(el('h3', '', streams.length ? 'Live on Twitch' : 'Past videos on Twitch'), ...arrows);
+    box.replaceChildren(top, row);
+    if (streams.length && d.game) box.append(link('all', 'https://www.twitch.tv/directory/game/' + encodeURIComponent(d.game), 'All live streams of this game'));
     box.hidden = false;
+    for (const b of arrows) b.hidden = row.scrollWidth <= row.clientWidth;
   } catch (e) {}  // no streams to show: the box stays hidden
 }
 
