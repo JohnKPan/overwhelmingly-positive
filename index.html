@@ -585,14 +585,14 @@ function loadTwitchIds() {
   }));
 }
 async function showLive(g) {
-  const box = $('#live');
-  // The popup may have closed or moved on to another game while waiting.
-  const stale = () => cur !== g.id || !box.isConnected;
+  const box = $('#live'), adult = st.adult ? 'hide' : 'show';  // the helper leaves out crude and adults-only streams
+  // The popup may have closed or moved on to another game while waiting, or the setting changed.
+  const stale = () => cur !== g.id || !box.isConnected || adult !== (st.adult ? 'hide' : 'show');
   try {
     await loadTwitchIds();
     const id = (window.TWITCH || {})[g.id];
     if (!id || stale()) return;
-    const r = await fetch(`${TWITCH_API}?game=${encodeURIComponent(id)}`, {signal: AbortSignal.timeout(10000), credentials: 'omit', referrerPolicy: 'no-referrer'});
+    const r = await fetch(`${TWITCH_API}?game=${encodeURIComponent(id)}&adult=${adult}`, {signal: AbortSignal.timeout(10000), credentials: 'omit', referrerPolicy: 'no-referrer'});
     if (!r.ok) return;
     const d = await r.json();
     const streams = d.streams.filter(s => /^[a-z0-9_]{1,25}$/i.test(s.login)).slice(0, 4);
