@@ -42,6 +42,8 @@ h1{font:800 clamp(30px,5vw,96px)/1.02 Archivo,Inter,sans-serif;font-stretch:112%
 select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .btn:hover,select:hover{border-color:var(--blue)}
 .btn.main{background:var(--blue);color:#06131d;border-color:var(--blue);font-weight:600}
+#clear{border-color:var(--blue);color:var(--blue);font-weight:600}
+#clear[aria-disabled=true]{border-color:var(--line);color:var(--mute);opacity:.6;cursor:default}
 .btn.wl{border-color:var(--hot);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn.wl .h{color:var(--hot);font-size:18px}
 .btn.wl .n{background:var(--hot);color:#fff;border-radius:10px;min-width:22px;padding:1px 7px;font-size:13px;line-height:18px;text-align:center}
@@ -75,7 +77,6 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .status b{color:var(--ink)}
 #count{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 #count .chip{height:30px;font-size:13px}
-#clear{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;font-size:14px}
 
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:20px;padding-bottom:24px}
 .card{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid transparent;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0;transition:border-color .15s,transform .15s}
@@ -85,9 +86,7 @@ select,.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--
 .pic .nm{position:absolute;inset:0;display:grid;place-items:center;padding:12px;text-align:center;font-weight:600;color:var(--mute)}
 .score{position:absolute;left:10px;bottom:10px;background:rgba(6,14,22,.88);color:var(--blue);font:800 17px/1 Archivo,sans-serif;font-stretch:112%;padding:7px 9px;border-radius:6px}
 .score small{font:600 13px/1 Inter,sans-serif;color:var(--ink);margin-left:7px}
-.badges{position:absolute;left:10px;top:10px;display:flex;gap:6px}
-.aib{background:#f4f7fa;color:#0b1118;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
-.hbb{background:#cb272c;color:#fff;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
+.hbb{position:absolute;left:10px;top:10px;background:#cb272c;color:#fff;font-weight:700;font-size:13px;line-height:1;padding:5px 7px;border-radius:5px}
 .wish{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(6,14,22,.82);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
 .wish:hover{color:var(--hot);background:rgba(6,14,22,.95)}
 .wish[aria-pressed=true]{color:var(--hot)}
@@ -238,6 +237,7 @@ footer p{max-width:70ch;margin:0 0 10px}
       </select>
       <button class="btn main" id="shuffle" type="button">Shuffle</button>
       <button class="btn wl" id="wishBtn" type="button" data-feat="wish" aria-pressed="false" title="Show only your wishlist"><span class="h" aria-hidden="true">♥</span>Wishlist<span class="n" id="wishN">0</span></button>
+      <button class="btn" id="clear" type="button" aria-disabled="true">Clear filters</button>
       <label class="tog"><input type="checkbox" id="adult" checked> Hide adult content</label>
       <label class="tog" id="noaiBox"><input type="checkbox" id="noai"> Hide AI content</label>
     </div>
@@ -253,7 +253,7 @@ footer p{max-width:70ch;margin:0 0 10px}
     <input id="tagIn" list="tagList" placeholder="Add any tag…" aria-label="Add a tag filter" autocomplete="off">
     <datalist id="tagList"></datalist>
   </div>
-  <div class="status"><span id="count"></span><button id="clear" type="button" hidden>Clear filters</button></div>
+  <div class="status"><span id="count"></span></div>
   <div id="grid"></div>
   <button class="btn" id="more" type="button" hidden>Show more</button>
 </main>
@@ -275,7 +275,7 @@ footer p{max-width:70ch;margin:0 0 10px}
 <footer>
   <div class="wrap">
     <p>A game counts if it's Overwhelmingly Positive in all languages or in English. The main score is for all languages.</p>
-    <p>Data from Steam and SteamSpy<span id="built"></span>.<span id="steamAt"></span> <span id="aiNote">The AI badge means the developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
+    <p>Data from Steam and SteamSpy<span id="built"></span>.<span id="steamAt"></span> <span id="aiNote">Open a game to see if its developer disclosed AI-generated content on Steam.</span> <span id="hbNote">The Humble badge means the game is in a Humble bundle that's still on sale (bundle list from barter.vg<span id="hbAt"></span>).</span> <span id="prNote">Green Man Gaming and Humble Store prices are US prices for the standard edition, on the date shown with them.</span></p>
     <p>Not affiliated with Valve.</p>
   </div>
 </footer>
@@ -374,6 +374,9 @@ let st = {q:'', sort:'score', price:'', minr:'', year:'', minp:'', adult:true, n
 try { localStorage.removeItem('op-filters'); } catch (e) {}  // drop settings saved by earlier versions
 try { Object.assign(st, JSON.parse(sessionStorage.getItem('op-filters') || '{}')); } catch (e) {}
 if (st.sort === 'name') st.sort = 'az';
+// What "Clear filters" goes back to. The sort order stays as it is.
+const NO_FILTERS = {q:'', price:'', minr:'', year:'', minp:'', adult:true, noai:false, tags:[], not:[], feats:[]};
+const filtered = () => Object.entries(NO_FILTERS).some(([k, v]) => String(st[k]) !== String(v));
 const save = () => { try { sessionStorage.setItem('op-filters', JSON.stringify(st)); } catch (e) {} };
 
 let list = [], shown = 0;
@@ -429,7 +432,7 @@ function card(g) {
   const tags = g.t.filter(t => t !== 'Singleplayer' && t !== 'Indie').slice(0, 3);
   return `<div class="card" role="button" tabindex="0" data-id="${g.id}" aria-label="${esc(g.n)}">
     <div class="pic"><span class="nm">${esc(g.n)}</span><img loading="lazy" alt="${esc(g.n)}" src="${esc(g.img)}" data-id="${g.id}">
-      <span class="score" title="${fmt(g.r)} reviews">${g.p}%${g.e ? `<small>${g.e[0]}% in English</small>` : ''}</span>${g.ai || g.hb.length ? `<span class="badges">${g.ai ? '<span class="aib" title="The developer discloses AI-generated content">AI</span>' : ''}${g.hb.length ? `<span class="hbb" title="${esc(g.hb.map(b => `In ${b[0]}${b[3] != null ? ` from ${usd(b[3])}` : ''} until ${endDay(b)}`).join('\n'))}">Humble</span>` : ''}</span>` : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}${wishBtn(g, 'wish')}</div>
+      <span class="score" title="${fmt(g.r)} reviews">${g.p}%${g.e ? `<small>${g.e[0]}% in English</small>` : ''}</span>${g.hb.length ? `<span class="hbb" title="${esc(g.hb.map(b => `In ${b[0]}${b[3] != null ? ` from ${usd(b[3])}` : ''} until ${endDay(b)}`).join('\n'))}">Humble</span>` : ''}${g.o > 0 ? `<span class="sale">−${g.o}%</span>` : ''}${wishBtn(g, 'wish')}</div>
     <div class="body"><h3>${esc(g.n)}</h3>
       <div class="meta"><span>${fmt(g.r)} reviews</span><span>${esc(year(g))}</span>${g.sd === 'Verified' ? '<span class="deck">Deck ✓</span>' : ''}<span class="pr">${esc(money(g))}</span></div>
       <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div></div>
@@ -500,7 +503,7 @@ function render(reset) {
     .concat(st.not.map(t => `<button class="chip x no" type="button" data-rm="${esc(t)}" aria-label="Stop hiding ${esc(t)}">${esc(t)}</button>`))
     .concat(FEATS.filter(f => st.feats.includes(f[0])).map(f => `<button class="chip x" type="button" data-feat="${f[0]}" aria-pressed="true" aria-label="Remove ${esc(f[1])}">${esc(f[1])}</button>`));
   $('#count').innerHTML = `<span><b>${fmt(list.length)}</b> of ${fmt(G.length)} games</span>${act.join('')}`;
-  $('#clear').hidden = !(st.q || st.tags.length || st.not.length || st.feats.length || st.price !== '' || st.minr !== '' || st.year !== '' || st.minp !== '');
+  $('#clear').setAttribute('aria-disabled', !filtered());
   save();
 }
 
@@ -666,7 +669,12 @@ $('#year').insertAdjacentHTML('beforeend', [0, 1, 2, 4, 6, 11, 16].map(k => NEWE
   .map((y, i) => `<option value="${y}">${i ? `${y} or later` : `Released in ${y}`}</option>`).join(''));
 $('#year').value = st.year;
 if ($('#year').value !== st.year) st.year = '';  // a saved year that is no longer offered
-$('#q').value = st.q; $('#sort').value = st.sort; $('#price').value = st.price; $('#minr').value = st.minr; $('#minp').value = st.minp; $('#adult').checked = st.adult; $('#noai').checked = st.noai;
+// Put the current filters on the controls.
+function showFilters() {
+  for (const k of ['q', 'price', 'minr', 'year', 'minp']) $('#' + k).value = st[k];
+  $('#adult').checked = st.adult; $('#noai').checked = st.noai; $('#tagIn').value = '';
+}
+showFilters(); $('#sort').value = st.sort;
 let timer;
 $('#q').addEventListener('input', e => { clearTimeout(timer); timer = setTimeout(() => { st.q = e.target.value.trim(); render(true); }, 150); });
 $('#sort').addEventListener('change', e => { st.sort = e.target.value; render(true); });
@@ -684,8 +692,10 @@ $('#noai').addEventListener('change', e => { st.noai = e.target.checked; render(
 $('#shuffle').addEventListener('click', () => { st.sort = 'shuffle'; st.seed = 1 + Math.floor(Math.random() * 2147483646); $('#sort').value = 'shuffle'; render(true); });
 $('#more').addEventListener('click', () => render(false));
 $('#clear').addEventListener('click', () => {
-  Object.assign(st, {q:'', price:'', minr:'', year:'', minp:'', tags:[], not:[], feats:[]});
-  $('#q').value = ''; $('#price').value = ''; $('#minr').value = ''; $('#year').value = ''; $('#minp').value = ''; chips(); render(true);
+  if (!filtered() && !$('#q').value) return;
+  clearTimeout(timer);
+  Object.assign(st, NO_FILTERS);
+  showFilters(); chips(); render(true);
 });
 $('#tagIn').addEventListener('change', e => {
   const v = e.target.value.trim();
