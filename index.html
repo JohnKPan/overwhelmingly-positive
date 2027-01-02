@@ -143,9 +143,20 @@ button.go{cursor:pointer;font-weight:600}
 .go.wishbtn[aria-pressed=true]{border-color:var(--hot);color:var(--hot)}
 .go{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:8px;background:var(--blue);color:#06131d;font-weight:600;text-decoration:none}
 
-.sims{margin:26px 0 0}
-.sims h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 0 10px}
-.sims .row5{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-bottom:10px}
+/* The popup's rows (Twitch, similar games): a divider, a large heading that says what the row is, and one
+   line of cards that scrolls sideways. The card width leaves part of the next card showing. */
+.live,.sims{margin:28px 0 0;padding-top:22px;border-top:1px solid var(--line)}
+.rowtop{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.rowtop div{margin-right:auto;padding-left:12px;border-left:4px solid var(--blue)}
+.live .rowtop div{border-color:#a970ff}
+.rowtop h3{font-size:21px;line-height:1.25;font-weight:700;color:var(--ink);margin:0}
+.rowtop p{font-size:14px;line-height:1.4;color:var(--mute);margin:2px 0 0}
+.rowtop .now{display:inline-block;background:#d92c2c;color:#fff;font-size:12px;line-height:1;font-weight:700;letter-spacing:.04em;padding:4px 7px;border-radius:4px;margin-left:10px;vertical-align:3px}
+.arr{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#243241;color:var(--ink);font-size:18px;line-height:1;padding:0;cursor:pointer}
+.arr:hover{border-color:var(--blue)}
+@media (hover:none){.arr{display:none}}
+.hrow{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(145px,23%,175px);justify-content:start;gap:12px;margin-bottom:10px;padding-bottom:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#4a5f74 transparent}
+.hrow>*{scroll-snap-align:start}
 .sim{background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;padding:0;cursor:pointer;text-align:left;color:var(--ink);display:flex;flex-direction:column}
 .sim:hover{border-color:var(--blue)}
 .sim img{width:100%;aspect-ratio:460/215;object-fit:cover;display:block}
@@ -153,15 +164,7 @@ button.go{cursor:pointer;font-weight:600}
 .sim small{font-size:13px;color:var(--mute);padding:0 10px 9px;margin-top:auto}
 .sims a{display:inline-block;padding:4px 0;font-size:14px}
 
-.live{margin:26px 0 0}
-.live .top{display:flex;align-items:center;gap:8px;min-height:32px;margin:0 0 6px}
-.live h3{font-size:15px;font-weight:600;color:var(--mute);margin:0 auto 0 0}
-.live .arr{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#243241;color:var(--ink);font-size:18px;line-height:1;padding:0;cursor:pointer}
-.live .arr:hover{border-color:var(--blue)}
-@media (hover:none){.live .arr{display:none}}
-/* One line that scrolls sideways; the card width leaves part of the next one showing. */
-.live .strms{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(145px,23%,175px);justify-content:start;gap:12px;margin-bottom:10px;padding-bottom:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:#4a5f74 transparent}
-.strm{scroll-snap-align:start;background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;display:flex;flex-direction:column}
+.strm{background:#243241;border:1px solid transparent;border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;display:flex;flex-direction:column}
 .strm:hover{border-color:var(--blue)}
 .strm .shot{display:block;aspect-ratio:16/9;background:#0b1118}
 .strm img{width:100%;height:100%;object-fit:cover;display:block}
@@ -298,7 +301,7 @@ footer p{max-width:70ch;margin:0 0 10px}
   </div>
 </footer>
 
-<script src="data.js?v=17cdf58d0c"></script>
+<script src="data.js?v=a8d9fd20a2"></script>
 <script src="bundles.js?v=0a3b0c0ab8"></script>
 <script src="prices.js?v=01ccc02085"></script>
 <script>
@@ -567,11 +570,20 @@ function removeTag(t) {
   chips(); render(true);
 }
 
+// The heading of a row in the popup, with arrows for people using a mouse. fitArrows() shows the arrows
+// only when there is more to scroll to.
+const rowTop = (title, about, badge = '') => `<div class="rowtop"><div><h3>${title}${badge}</h3><p>${about}</p></div>
+      <button class="arr" type="button" data-scroll="-1" aria-label="Scroll back" hidden>‹</button><button class="arr" type="button" data-scroll="1" aria-label="Scroll on" hidden>›</button></div>`;
+function fitArrows() {
+  for (const row of document.querySelectorAll('#dlg .hrow'))
+    for (const b of row.parentElement.querySelectorAll('.arr')) b.hidden = row.scrollWidth <= row.clientWidth;
+}
+
 // Games with the most similar Steam tags (worked out by build_site.py), and Steam's own list.
 function similar(g) {
   const sims = (g.sm || []).map(id => G.find(x => x.id === id)).filter(Boolean);
-  return `<div class="sims">${sims.length ? `<h3>Similar games on this site</h3>
-      <div class="row5">${sims.map(s => `<button class="sim" type="button" data-id="${s.id}"><img loading="lazy" alt="" src="${esc(s.img)}" data-id="${s.id}"><b>${esc(s.n)}</b><small>${[s.e ? s.e[0] + '% in English' : s.p + '%', money(s)].filter(Boolean).join(' · ')}</small></button>`).join('')}</div>` : ''}
+  return `<div class="sims">${sims.length ? `${rowTop('Similar games', 'Other games on this site with similar tags')}
+      <div class="hrow">${sims.map(s => `<button class="sim" type="button" data-id="${s.id}"><img loading="lazy" alt="" src="${esc(s.img)}" data-id="${s.id}"><b>${esc(s.n)}</b><small>${[s.e ? s.e[0] + '% in English' : s.p + '%', money(s)].filter(Boolean).join(' · ')}</small></button>`).join('')}</div>` : ''}
       <a href="https://store.steampowered.com/recommended/morelike/app/${g.id}/" target="_blank" rel="noopener">More like this on Steam</a>
     </div>`;
 }
@@ -619,7 +631,7 @@ async function showLive(g) {
     // Everything from Twitch is added as plain text, never as HTML.
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
     const link = (cls, href, text) => { const a = el('a', cls, text); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; };
-    const row = el('div', 'strms');
+    const row = el('div', 'hrow');
     const add = (href, s, note) => {
       const a = link('strm', href), shot = el('span', 'shot');
       if (/^https:\/\/static-cdn\.jtvnw\.net\//.test(s.thumb)) {
@@ -633,17 +645,12 @@ async function showLive(g) {
     for (const s of streams) add('https://www.twitch.tv/' + s.login, s, `${fmt(Number(s.viewers) || 0)} watching`);
     for (const v of videos) add('https://www.twitch.tv/videos/' + v.id, v,
       [`${fmt(Number(v.views) || 0)} view${v.views === 1 ? '' : 's'}`, playTime(v.length), ago(v.date)].filter(Boolean).join(' · '));
-    const arrow = (text, label, way) => {
-      const b = el('button', 'arr', text);
-      b.type = 'button'; b.setAttribute('aria-label', label); b.onclick = () => row.scrollBy({left: way * row.clientWidth * 0.8});
-      return b;
-    };
-    const top = el('div', 'top'), arrows = [arrow('‹', 'Scroll back', -1), arrow('›', 'Scroll on', 1)];
-    top.append(el('h3', '', streams.length ? 'Live on Twitch' : 'Past videos on Twitch'), ...arrows);
-    box.replaceChildren(top, row);
+    box.innerHTML = streams.length ? rowTop('Live on Twitch', 'People streaming this game right now', '<span class="now" aria-hidden="true">LIVE</span>')
+      : rowTop('Past videos on Twitch', 'Recordings of this game, most viewed first');
+    box.append(row);
     if (streams.length && d.game) box.append(link('all', 'https://www.twitch.tv/directory/game/' + encodeURIComponent(d.game), 'All live streams of this game'));
     box.hidden = false;
-    for (const b of arrows) b.hidden = row.scrollWidth <= row.clientWidth;
+    fitArrows();
   } catch (e) {}  // no streams to show: the box stays hidden
 }
 
@@ -689,6 +696,7 @@ function open(id) {
   if (!$('#dlg').open) $('#dlg').showModal();
   $('#dlg').scrollTop = 0;
   cur = g.id;
+  fitArrows();
   playVideo(g);
   if (TWITCH_API) showLive(g);
   if (location.hash !== '#app-' + id) history.replaceState(null, '', '#app-' + id);
@@ -828,7 +836,12 @@ const imgFail = e => {
 };
 for (const s of ['#grid', '#dMore']) $(s).addEventListener('error', imgFail, true);
 $('#close').addEventListener('click', closeDlg);
-$('#dlg').addEventListener('click', e => { if (e.target === $('#dlg')) closeDlg(); });
+$('#dlg').addEventListener('click', e => {
+  if (e.target === $('#dlg')) closeDlg();
+  const b = e.target.closest('[data-scroll]');
+  if (b) { const row = b.closest('.live,.sims').querySelector('.hrow'); row.scrollBy({left: b.dataset.scroll * row.clientWidth * 0.8}); }
+});
+addEventListener('resize', fitArrows);
 $('#dlg').addEventListener('close', () => { cur = null; stopVideo(); if (location.hash.startsWith('#app-')) history.replaceState(null, '', location.pathname + location.search); });
 const fromHash = () => { const m = location.hash.match(/^#app-(\d+)$/); if (m) open(+m[1]); else closeDlg(); };
 window.addEventListener('hashchange', fromHash);
