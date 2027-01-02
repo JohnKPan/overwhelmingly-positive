@@ -593,7 +593,7 @@ function similar(g) {
 // category, or anything fails.
 // TWITCH_API is the address of the helper in twitch-worker/. While it's empty, none of this runs.
 const TWITCH_API = 'https://op-twitch-live.overwhelmingly-positive.workers.dev/';
-const TWITCH_JS = 'twitch.js?v=be9db27c61';  // Twitch's ID for each game, written by fetch_twitch_games.py
+const TWITCH_JS = 'twitch.js?v=5ffbdf6056';  // Twitch's ID for each game, written by fetch_twitch_games.py
 function loadTwitchIds() {
   return loadTwitchIds.p || (loadTwitchIds.p = new Promise((res, rej) => {
     if (window.TWITCH) { res(); return; }
